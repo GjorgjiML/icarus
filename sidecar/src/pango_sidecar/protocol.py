@@ -171,6 +171,13 @@ def _analyze(params: dict[str, Any], ctx: Context) -> dict[str, Any]:
     return run.analyze(params, ctx)
 
 
+@method("model_status")
+def _model_status(params: dict[str, Any], _ctx: Context) -> dict[str, Any]:
+    from .pipeline import asr
+
+    return asr.model_status(params.get("preset", "accurate"))
+
+
 def serve(inp: TextIO, out: TextIO) -> int:
     logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     server = Server(out)

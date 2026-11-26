@@ -7,6 +7,7 @@ the match score as its confidence; a slot whose best match is weak reads as unkn
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -44,6 +45,15 @@ def cut(img: np.ndarray, cx: float, cy: float, size: tuple[int, int], pad: int =
     padded = cv2.copyMakeBorder(img, h + pad, h + pad, w + pad, w + pad, cv2.BORDER_REPLICATE)
     ox, oy = w + pad, h + pad
     return padded[y0 + oy:y1 + oy, x0 + ox:x1 + ox]
+
+
+def templates_version(root: Path = ASSETS) -> str:
+    """Short hash of every template file, so cached reads are redone when the templates change."""
+    digest = hashlib.sha256()
+    for f in sorted(root.glob("*/*.png")):
+        digest.update(f"{f.parent.name}/{f.name}".encode())
+        digest.update(f.read_bytes())
+    return digest.hexdigest()[:16]
 
 
 def load_templates(kind: str, scale: float = 1.0, root: Path = ASSETS) -> dict[int, np.ndarray]:

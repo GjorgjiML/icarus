@@ -1,0 +1,40 @@
+{
+ "schemaVersion": 1,
+ "pipeline": {"sidecarVersion": "0.1.0", "models": {"asr": "large-v3", "detector": null}, "createdAt": "2026-11-26T19:00:00Z"},
+ "vod": {
+  "path": "D:/vods/scrim.mp4",
+  "id": "sha256:a68e8c085f4d896a5c301c48bf452eb0ac578781a02eb44b6ea9a11e39a79182",
+  "durationMs": 2617000, "fps": 60.0, "width": 1280, "height": 720,
+  "audioTracks": [{"index": 0, "codec": "aac", "channels": 2}]
+ },
+ "map": "haven",
+ "players": [],
+ "rounds": [
+  {"index": 0, "number": 1, "half": 1, "side": "attack", "sideSource": "user",
+   "vodStartMs": 53500, "vodBuyEndMs": 97500, "vodEndMs": 151500,
+   "scoreBefore": {"ally": 0, "enemy": 0}, "winner": "enemy", "economy": [], "source": "cv", "confidence": 1.0},
+  {"index": 1, "number": 2, "half": 1, "side": "attack", "sideSource": "user",
+   "vodStartMs": 159000, "vodBuyEndMs": 188500, "vodEndMs": 302500,
+   "scoreBefore": {"ally": 0, "enemy": 1}, "winner": "enemy", "economy": [], "source": "cv", "confidence": 0.6},
+  {"index": 2, "number": 3, "half": 1, "vodStartMs": 309500, "vodEndMs": 398000,
+   "scoreBefore": {"ally": 0, "enemy": 2}, "economy": [], "source": "cv", "confidence": 0.8}
+ ],
+ "events": [],
+ "positions": null,
+ "transcript": {
+  "language": "en", "asrModel": "large-v3", "vocabVersion": "2026-11-26", "audioTrack": 0, "separation": "none",
+  "segments": [
+   {"id": "r0s0", "round": 0, "vodStartMs": 61900, "vodEndMs": 64100, "text": "End goal might be B to A.",
+    "rawText": "End goal might be B to A.", "words": [{"w": "End", "s": 61900, "e": 62100, "p": 0.81}],
+    "corrections": [], "confidence": 0.79, "source": "asr"},
+   {"id": "r1s0", "round": 1, "vodStartMs": 202700, "vodEndMs": 203400, "text": "2 A, 2 A.",
+    "rawText": "Two A, two A.", "words": [],
+    "corrections": [{"from": "Two", "to": "2", "rule": "numbers"}, {"from": "two", "to": "2", "rule": "numbers"}],
+    "confidence": 0.66, "source": "asr"},
+   {"id": "r1s1", "round": 1, "vodStartMs": 240200, "vodEndMs": 241100, "text": "Phoenix CT 2 C",
+    "rawText": "Fenix CT 2 C", "words": [],
+    "corrections": [{"from": "Fenix", "to": "Phoenix", "rule": "misheard"}], "confidence": 0.68, "source": "asr"}
+  ]
+ },
+ "quality": {"roundsDetected": 3, "warnings": ["round 3: barrier drop not seen"]}
+}
