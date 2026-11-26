@@ -32,7 +32,8 @@ def iter_crops(vod: str, rect: Rect, fps: float, ctx: Context | None = None,
              "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     frame_bytes = rect.w * rect.h * 3
     with tempfile.TemporaryFile() as errlog:
-        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=errlog, bufsize=frame_bytes * 8)
+        proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errlog,
+                                bufsize=frame_bytes * 8)
         assert proc.stdout is not None
         k = 0
         try:

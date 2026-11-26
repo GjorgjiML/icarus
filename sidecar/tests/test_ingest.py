@@ -1,4 +1,8 @@
+import json
+import queue
 import subprocess
+import sys
+import threading
 
 import pytest
 
@@ -96,6 +100,25 @@ def test_probe_and_extract(clip, tmp_path):
     assert abs(samples.size - 2 * ingest.SAMPLE_RATE) < 3000
     assert samples.std() > 0.05  # lavfi sine is 1/8 amplitude
     assert not (tmp_path / "a0.partial.wav").exists()
+
+
+@needs_ffmpeg
+def test_probe_answers_while_stdin_stays_open(clip):
+    """The app keeps the sidecar's stdin open between requests; loading numpy on a worker thread used to hang."""
+    proc = subprocess.Popen([sys.executable, "-m", "pango_sidecar"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
+    assert proc.stdin is not None and proc.stdout is not None
+    replies: queue.Queue[str] = queue.Queue()
+    threading.Thread(target=lambda: [replies.put(line) for line in proc.stdout], daemon=True).start()
+    try:
+        for i, (method, params) in enumerate([("ping", {}), ("probe_vod", {"path": str(clip)})]):
+            proc.stdin.write(json.dumps({"id": str(i), "method": method, "params": params}) + "\n")
+            proc.stdin.flush()
+            reply = json.loads(replies.get(timeout=30))
+            assert reply["id"] == str(i) and "result" in reply, reply
+        assert reply["result"]["width"] == 320
+    finally:
+        proc.kill()
 
 
 @needs_ffmpeg

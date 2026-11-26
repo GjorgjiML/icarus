@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
+from typing import TextIO
 
 from . import __version__
 from .protocol import serve
@@ -33,6 +35,17 @@ def _selftest() -> int:
     return 0 if ok and has_ffmpeg else 1
 
 
+def _private_stdin() -> TextIO:
+    """The protocol reads a private duplicate of stdin and fd 0 becomes the null device. On Windows a thread
+    blocked reading a pipe blocks every other call on that handle, and native libraries (numpy, CUDA) query the
+    standard handles while they load, so a request importing one would hang until the next line arrived."""
+    fd = os.dup(sys.stdin.fileno())
+    null = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(null, 0)
+    os.close(null)
+    return open(fd, encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="pango-sidecar")
     parser.add_argument("--selftest", action="store_true")
@@ -40,7 +53,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.selftest:
         sys.exit(_selftest())
-    sys.exit(serve(sys.stdin, sys.stdout))
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(serve(_private_stdin(), sys.stdout))
 
 
 if __name__ == "__main__":

@@ -60,6 +60,12 @@ void main() {
     expect((events[3] as SidecarResult).result, {'roundsDetected': 1});
   });
 
+  test('requests are sent as UTF-8, whatever the system code page', () async {
+    client.request('probe_vod', {'path': r'C:\VODs\Ünïcode – Sunset.mp4'});
+    await settle();
+    expect(started.single.requests.single['params'], {'path': r'C:\VODs\Ünïcode – Sunset.mp4'});
+  });
+
   test('an error ends the stream with its user message', () async {
     final future = client.call('probe_vod', {'path': 'x'});
     await settle();

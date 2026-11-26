@@ -105,7 +105,7 @@ def probe(path: str) -> dict[str, Any]:
         raise SidecarError("FFMPEG_MISSING", "ffmpeg/ffprobe not found", "ffmpeg is missing. Install it and retry.")
     out = subprocess.run(
         [ffmpeg_bin("ffprobe"), "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(p)],
-        check=False, capture_output=True, text=True,
+        check=False, capture_output=True, text=True, stdin=subprocess.DEVNULL,
     )
     if out.returncode != 0:
         raise SidecarError("VOD_UNREADABLE", out.stderr.strip()[-500:], "This file couldn't be read as a video.")
@@ -138,7 +138,7 @@ def run_ffmpeg(args: list[str], ctx: Context | None = None) -> None:
     from ..protocol import SidecarError
 
     proc = subprocess.Popen([ffmpeg_bin("ffmpeg"), "-v", "error", "-y", *args],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
         while True:
             try:

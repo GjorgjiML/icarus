@@ -193,6 +193,7 @@ class SidecarClient {
       try {
         final process = await _start(cmd.executable, cmd.arguments,
             workingDirectory: cmd.workingDirectory);
+        process.stdin.encoding = utf8;
         _attach(process);
         _process = process;
         return process;

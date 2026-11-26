@@ -24,7 +24,7 @@ class FakeProcess implements Process {
   final _stderrController = StreamController<List<int>>();
   final _stdinController = StreamController<List<int>>();
   final _exit = Completer<int>();
-  late final IOSink _stdin = IOSink(_stdinController);
+  late final IOSink _stdin = IOSink(_stdinController, encoding: systemEncoding);
   final requests = <Map<String, dynamic>>[];
 
   void send(Map<String, dynamic> message) =>
