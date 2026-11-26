@@ -522,7 +522,7 @@ class _RunProgressState extends State<_RunProgress> {
             label: stageLabel(analysisStages[i]),
             state: failure != null && i == current
                 ? _StageState.failed
-                : i < current || (i == current && progress!.pct >= 1)
+                : i < current || (i == current && (progress?.pct ?? 0) >= 1)
                     ? _StageState.done
                     : i == current && session.running
                         ? _StageState.active
