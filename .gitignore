@@ -67,3 +67,4 @@ lib/l10n/generated/
 
 # Icarus Pango: local match VODs are never committed.
 /Vods/
+/vods1080p/
