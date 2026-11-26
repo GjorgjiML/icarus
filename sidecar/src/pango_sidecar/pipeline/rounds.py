@@ -118,8 +118,23 @@ def stable_scores(obs: list[Obs]) -> tuple[list[ScoreState], list[str]]:
             if da + de > 1:
                 warnings.append(f"score jumped from {cur[0]}-{cur[1]} to {s[0]}-{s[1]} at {o.t} ms; "
                                 f"the VOD may skip rounds")
-        states.append(ScoreState(o.t, s[0], s[1], support / SCORE_WINDOW))
+        t = o.t if cur is None else _first_read(obs, i, s, cur)
+        states.append(ScoreState(t, s[0], s[1], support / SCORE_WINDOW))
     return states, warnings
+
+
+def _first_read(obs: list[Obs], i: int, value: tuple[int, int], cur: tuple[int, int]) -> int:
+    """When an accepted change first showed. The new digit flashes for a moment, so the frame where the change
+    became certain can trail it; walk back over frames that read the new value or nothing, up to the window."""
+    checks = [(side, v, c) for side, v, c in (("ally", value[0], cur[0]), ("enemy", value[1], cur[1])) if v != c]
+    first = i
+    for k in range(i - 1, max(-1, i - SCORE_WINDOW), -1):
+        reads = [getattr(obs[k], side) for side, _, _ in checks]
+        if any(_side_reads(r, c) for r, (_, _, c) in zip(reads, checks)):
+            break
+        if all(_side_reads(r, v) for r, (_, v, _) in zip(reads, checks)):
+            first = k
+    return obs[first].t
 
 
 def timer_resets(obs: list[Obs], boundaries: Iterable[int] = ()) -> list[tuple[int, str]]:

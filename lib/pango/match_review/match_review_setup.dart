@@ -31,8 +31,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 const vodExtensions = ['mp4', 'mkv', 'mov', 'webm'];
 
-/// The resolution round detection was tuned and tested on.
-const testedVodHeight = 720;
+/// The resolutions round detection was tuned and tested on.
+const testedVodHeights = {720, 1080};
 
 /// The map named in [path]'s file name, if one is.
 MapValue? guessMap(String path) {
@@ -275,7 +275,7 @@ class _MatchReviewSetupState extends ConsumerState<MatchReviewSetup> {
           ].join(' · '),
           style: muted,
         ),
-        if (height != null && height != testedVodHeight) ...[
+        if (height != null && !testedVodHeights.contains(height)) ...[
           const SizedBox(height: 12),
           _Note(PangoStrings.untestedResolution(height)),
         ],

@@ -1,5 +1,6 @@
 # Icarus Pango addition — Apache-2.0
-"""Digit reader on 720p top-bar crops (white channel) from the two golden VODs, labelled by eye."""
+"""Digit reader on top-bar crops (white channel) from the two golden VODs, labelled by eye. The 1080p crops are the
+same frames as the 720p ones, cut from the 1080p recording of each match."""
 
 from __future__ import annotations
 
@@ -10,10 +11,17 @@ import numpy as np
 import pytest
 
 from pango_sidecar.pipeline import hud_layout
-from pango_sidecar.pipeline.digits import DigitReader, cut, load_templates
+from pango_sidecar.pipeline.digits import (
+    ASSETS,
+    DigitReader,
+    cut,
+    load_templates,
+    template_set_for,
+    templates_version,
+)
 from pango_sidecar.pipeline.hud_layout import layout_for
 
-FIXTURES = Path(__file__).parent / "fixtures" / "topbar"
+FIXTURES = {720: Path(__file__).parent / "fixtures" / "topbar", 1080: Path(__file__).parent / "fixtures" / "topbar1080"}
 NO_OVERRIDES = Path(__file__).parent / "fixtures" / "no_overrides.json"
 
 # file: (ally, enemy, timer seconds); None = not readable on that frame
@@ -31,15 +39,16 @@ CASES = {
 }
 
 
-@pytest.fixture(scope="module")
-def reader() -> DigitReader:
-    return DigitReader(layout_for(1280, 720, NO_OVERRIDES))
+READERS = {h: DigitReader(layout_for(round(h * 16 / 9), h, NO_OVERRIDES)) for h in FIXTURES}
 
 
+@pytest.mark.parametrize("height", sorted(FIXTURES))
 @pytest.mark.parametrize("name", sorted(CASES))
-def test_reads_golden_crops(reader: DigitReader, name: str):
-    img = cv2.imread(str(FIXTURES / name), cv2.IMREAD_GRAYSCALE)
-    assert img is not None and img.shape == (36, 248)
+def test_reads_golden_crops(name: str, height: int):
+    reader = READERS[height]
+    img = cv2.imread(str(FIXTURES[height] / name), cv2.IMREAD_GRAYSCALE)
+    top = reader.layout.top_bar
+    assert img is not None and img.shape == (top.h, top.w)
     ally, enemy, timer = CASES[name]
     got = (reader.read_score(img, "ally"), reader.read_score(img, "enemy"), reader.read_timer(img))
     assert tuple(r.value for r in got) == (ally, enemy, timer)
@@ -56,6 +65,20 @@ def test_templates_are_complete_and_scale():
         assert all(abs(t.shape[1] - size[0]) <= 2 and abs(t.shape[0] - size[1]) <= 2 for t in tpl.values())
         big = load_templates(kind, 1.5)
         assert big[0].shape[0] == round(tpl[0].shape[0] * 1.5)
+        native = load_templates(kind, 1.0, ASSETS / "1080p")
+        assert sorted(native) == list(range(10))
+        assert all(abs(t.shape[1] - size[0] * 1.5) <= 2 and abs(t.shape[0] - size[1] * 1.5) <= 2
+                   for t in native.values())
+
+
+def test_each_height_uses_the_nearest_template_set():
+    assert template_set_for(720) == (720, ASSETS)
+    assert template_set_for(480)[0] == 720
+    assert template_set_for(1080) == (1080, ASSETS / "1080p")
+    assert template_set_for(1440)[0] == 1080
+    assert template_set_for(2160)[0] == 1080
+    assert READERS[1080].template_height == 1080
+    assert templates_version(720) != templates_version(1080)
 
 
 def test_cut_pads_at_the_border():

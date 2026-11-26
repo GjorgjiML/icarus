@@ -34,6 +34,40 @@ score, not the real buy start. The detector gave the same boundaries in all thre
 Not measured yet: boundary error against truth and the share of boundaries within 1 s. `eval rounds` needs the
 corrected `truth/rounds.json`.
 
+A round end is now dated to the first frame that shows the new score, even if the other side is unreadable in that
+frame. At 720p this moved one boundary: Sunset round 9 now ends 0.5 s earlier, on the frame where the enemy 7
+first appears.
+
+## 1080p
+
+Both matches also exist as 1080p recordings on the same timeline, so the 720p pass can label the 1080p frames.
+`tools/label_digits.py paired` takes frames where the 720p score is settled (at least 3 s from a change, read at
+confidence 0.75 or higher) and timer reads at 0.8 or higher. It aligns each 1080p crop and takes the median per
+digit, which gives native templates in `sidecar/assets/digits/1080p/` (timer digits about 18x28 px, score digits
+about 15x24 px). These numbers compare the 1080p reads with the 720p reads, not with truth.
+
+| Templates | VOD | Frames where the two reads differ (ally / enemy / timer) | Median confidence | Rounds with identical boundaries |
+|---|---|---|---|---|
+| 720p scaled up (before) | Haven | 23 / 21 / 4 | 0.92 | 23 of 24 |
+| 720p scaled up (before) | Sunset | 12 / 17 / 1 | 0.89 | 24 of 24 |
+| 1080p trained on Sunset only | Haven | 19 / 12 / 4 | 0.93 to 0.95 | 24 of 24 |
+| 1080p trained on Haven only | Sunset | 13 / 11 / 1 | 0.93 to 0.95 | 24 of 24 |
+| 1080p trained on both (shipped) | Haven | 21 / 16 / 5 | 0.94 to 0.96 | 23 of 24 |
+| 1080p trained on both (shipped) | Sunset | 11 / 11 / 2 | 0.95 to 0.96 | 24 of 24 |
+
+Out of about 4,700 score reads and 3,600 timer reads per side on Haven, and 5,300 and 4,500 on Sunset. The rows
+trained on one match and tested on the other are the honest ones. The shipped set has seen both VODs.
+
+- All 48 rounds get the same number and winner at both sizes.
+- The one Haven difference is round 18's start, 0.5 s later at 1080p. The timer fades in over one frame, and at
+  1080p that frame reads just under the 0.6 confidence minimum.
+- Rounds flagged at 0.67 on 720p (Haven 13 and 14, Sunset 16 and 17) score 0.83 to 1.0 at 1080p. The bigger digits
+  read more cleanly through the end-of-round screen.
+- The scaled 720p templates read Sunset's opening enemy 0 as 1. The native set reads it as 0, but only at 0.68.
+- Scanning the top bar takes about 180 s per 1080p VOD (about 15x realtime), against about 90 s at 720p.
+- 10 golden 1080p crops, the same frames as the 720p fixtures, all read correctly in the tests.
+- A cached 1080p analysis made with the old templates rescans, because the template hash is part of the cache key.
+
 ## Comms
 
 faster-whisper large-v3, float16 on CUDA, per-round windows, on the mixed game audio as recorded:
@@ -80,7 +114,7 @@ The replay viewer is only checked as far as the Replays tab opening. There's no 
 
 | Check | Result |
 |---|---|
-| `uv run pytest` | 121 passed |
+| `uv run pytest` | 134 passed |
 | `uv run ruff check .` | clean |
 | `fvm flutter test test/pango` | 44 passed |
 | `fvm flutter test` (all) | 5028 passed, 33 skipped, 0 failed (baseline 4984 passed, plus the 44 Pango tests), 5.8 min |
@@ -110,7 +144,8 @@ would have broken. Requests are UTF-8 now.
 - Buy end is the timer jumping into the combat range. It isn't checked against the barrier itself.
 - A round whose buy start isn't seen gets an estimated start (previous end + 7 s, or the first readable score) and a
   warning.
-- 1080p and 1440p are scaled from 720p and untested. The app says so for any VOD that isn't 720p.
+- 1440p and 4K use the 1080p templates scaled up and are untested. The app says so for any VOD that isn't 720p or
+  1080p.
 - Only the `accurate` preset ran on real VODs. `fast` (large-v3-turbo, never downloaded) and `cpu` are untested.
 - No speaker labels. Diarization isn't in M1.
 - The site rule skips "a" before an area followed by "one" (so "a long one" stays as said). That also leaves

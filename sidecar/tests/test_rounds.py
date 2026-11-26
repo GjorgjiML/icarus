@@ -125,6 +125,31 @@ def test_single_frame_misreads_are_ignored():
     assert warnings == []
 
 
+def test_score_change_is_dated_to_its_first_read_through_the_flash():
+    vod = Vod(5, 10)
+    vod.round("enemy", post_s=0)
+    vod.frame(None)  # 11 shows
+    for _ in range(3):
+        vod.frame(None, enemy=r(None))  # then flashes
+    vod.round("ally")
+    rounds, _ = vod.assemble()
+    assert rounds[0].vodEndMs == vod.ends[0]
+    assert rounds[1].scoreBefore == {"ally": 5, "enemy": 11}
+
+
+def test_dating_a_change_stops_at_a_read_of_the_old_score():
+    vod = Vod(5, 10)
+    vod.round("enemy", post_s=0)
+    vod.frame(None)  # 11 a moment early
+    vod.frame(None, enemy=r(10))
+    for _ in range(3):
+        vod.frame(None, enemy=r(None))
+    held = vod.t
+    vod.round("ally")
+    rounds, _ = vod.assemble()
+    assert rounds[0].vodEndMs == held
+
+
 def test_low_confidence_score_doesnt_count():
     vod = Vod(4, 4)
     vod.round("ally")

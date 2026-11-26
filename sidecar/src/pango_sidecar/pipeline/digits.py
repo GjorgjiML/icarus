@@ -1,13 +1,15 @@
 """Reads the top bar's scores and round timer by template matching (OpenCV normalised cross-correlation).
 
 Templates in `sidecar/assets/digits/{timer,score}/<d>.png` are white-channel crops at 720p, built by
-`tools/label_digits.py` from labelled golden-VOD crops, and scaled to the frame height at load. Every read carries
+`tools/label_digits.py` from labelled golden-VOD crops. Sets cut natively at other heights live in
+`assets/digits/<height>p/{timer,score}/`. A frame uses the set nearest its height, scaled to fit. Every read carries
 the match score as its confidence; a slot whose best match is weak reads as unknown rather than as a guess.
 """
 
 from __future__ import annotations
 
 import hashlib
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,6 +28,7 @@ from .hud_layout import (
 )
 
 ASSETS = Path(__file__).resolve().parents[3] / "assets" / "digits"
+BASE_HEIGHT = 720  # the set directly under ASSETS
 TIMER_MIN = 0.6
 SCORE_MIN = 0.6
 SEARCH = 3  # px (at 720p) a digit may sit away from its measured slot
@@ -47,10 +50,27 @@ def cut(img: np.ndarray, cx: float, cy: float, size: tuple[int, int], pad: int =
     return padded[y0 + oy:y1 + oy, x0 + ox:x1 + ox]
 
 
-def templates_version(root: Path = ASSETS) -> str:
-    """Short hash of every template file, so cached reads are redone when the templates change."""
+def template_sets(root: Path = ASSETS) -> dict[int, Path]:
+    """Native height -> folder holding its timer/ and score/ templates."""
+    sets = {BASE_HEIGHT: root}
+    for d in root.glob("*p"):
+        if d.name[:-1].isdigit() and (d / "timer").is_dir() and (d / "score").is_dir():
+            sets[int(d.name[:-1])] = d
+    return sets
+
+
+def template_set_for(height: int, root: Path = ASSETS) -> tuple[int, Path]:
+    """The set whose native height is closest to `height` (by ratio, so 1440p takes 1080p over 720p)."""
+    sets = template_sets(root)
+    native = min(sets, key=lambda h: abs(math.log(height / h)))
+    return native, sets[native]
+
+
+def templates_version(height: int = BASE_HEIGHT, root: Path = ASSETS) -> str:
+    """Short hash of the template files a frame of this height uses, so cached reads are redone when they change."""
+    _, folder = template_set_for(height, root)
     digest = hashlib.sha256()
-    for f in sorted(root.glob("*/*.png")):
+    for f in sorted(folder.glob("*/*.png")):
         digest.update(f"{f.parent.name}/{f.name}".encode())
         digest.update(f.read_bytes())
     return digest.hexdigest()[:16]
@@ -85,8 +105,10 @@ def _responses(region: np.ndarray, templates: dict[int, np.ndarray]) -> dict[int
 class DigitReader:
     def __init__(self, layout: HudLayout, assets: Path = ASSETS):
         self.layout = layout
-        self.timer_tpl = load_templates("timer", layout.scale, assets)
-        self.score_tpl = load_templates("score", layout.scale, assets)
+        native, folder = template_set_for(layout.height, assets)
+        self.template_height = native
+        self.timer_tpl = load_templates("timer", layout.height / native, folder)
+        self.score_tpl = load_templates("score", layout.height / native, folder)
         self.search = max(1, round(SEARCH * layout.scale))
 
     def _slot(self, white: np.ndarray, ref_x: float, ref_y: float, size: tuple[int, int],

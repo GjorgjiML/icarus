@@ -33,7 +33,7 @@ abstract final class PangoStrings {
   static const noGpu =
       'No NVIDIA GPU found, so comms will be transcribed on the CPU with a smaller model. It is slower and less accurate.';
   static String untestedResolution(int height) =>
-      'Round detection was tuned on 720p video. ${height}p is untested, so rounds may be missed.';
+      'Round detection was tuned on 720p and 1080p video. ${height}p is untested, so rounds may be missed.';
   static String modelDownload(String size) =>
       'The speech model ($size) downloads once from Hugging Face and is checked before use. Nothing is uploaded.';
 

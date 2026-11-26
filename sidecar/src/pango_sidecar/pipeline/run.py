@@ -72,7 +72,7 @@ def _audio(info: dict, track: int, cache: Path, ctx: Context) -> Path:
 
 def _observations(info: dict, cache: Path, ctx: Context) -> list[R.Obs]:
     layout = layout_for(info["width"], info["height"])
-    params = {"vod": info["id"], "fps": R.FPS, "templates": templates_version(),
+    params = {"vod": info["id"], "fps": R.FPS, "templates": templates_version(info["height"]),
               "topBar": [layout.top_bar.x, layout.top_bar.y, layout.top_bar.w, layout.top_bar.h]}
     path = cache / "rounds_obs.json"
     stages = ingest.StageCache(cache)
