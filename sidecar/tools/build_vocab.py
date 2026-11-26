@@ -18,7 +18,7 @@ OUT = Path(__file__).resolve().parents[1] / "vocab" / "valorant.yaml"
 
 
 def get(path: str):
-    with urllib.request.urlopen(f"{API}/{path}", timeout=30) as r:  # noqa: S310
+    with urllib.request.urlopen(f"{API}/{path}", timeout=30) as r:
         return json.load(r)["data"]
 
 

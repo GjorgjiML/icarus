@@ -28,8 +28,9 @@ def _selftest() -> int:
             print(f"--   {mod} (optional, not installed)", file=sys.stderr)
     from .pipeline import ingest
 
-    print(f"{'ok  ' if ingest.ffmpeg_available() else 'FAIL'} ffmpeg/ffprobe on PATH", file=sys.stderr)
-    return 0 if ok else 1
+    has_ffmpeg = ingest.ffmpeg_available()
+    print(f"{'ok  ' if has_ffmpeg else 'FAIL'} ffmpeg/ffprobe ({ingest.ffmpeg_bin('ffmpeg')})", file=sys.stderr)
+    return 0 if ok and has_ffmpeg else 1
 
 
 def main() -> None:
