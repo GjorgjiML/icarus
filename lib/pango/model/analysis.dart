@@ -1,0 +1,274 @@
+// Icarus Pango addition — Apache-2.0
+//
+// analysis.json as Match Review reads it (SPEC.md §5). The sidecar's pydantic
+// models in sidecar/src/pango_sidecar/pipeline/models.py write it; both sides
+// test against sidecar/tests/fixtures/analysis_v1.json. Unknown keys are
+// ignored and optional ones may be missing, so newer additive fields never
+// break an older app. Only a newer major schemaVersion is refused.
+
+import 'dart:convert';
+
+import 'package:json_annotation/json_annotation.dart';
+
+part 'analysis.g.dart';
+
+const supportedAnalysisSchemaVersion = 1;
+
+class UnsupportedAnalysisVersion implements Exception {
+  const UnsupportedAnalysisVersion(this.version);
+
+  final int version;
+
+  String get userMessage =>
+      'This analysis was made by a newer version of Pango. Update the app, or analyze the video again.';
+
+  @override
+  String toString() => 'UnsupportedAnalysisVersion($version)';
+}
+
+@JsonSerializable(createToJson: false)
+class Analysis {
+  const Analysis({
+    required this.schemaVersion,
+    required this.vod,
+    required this.map,
+    required this.rounds,
+    this.transcript,
+    this.quality,
+  });
+
+  final int schemaVersion;
+  final AnalysisVod vod;
+
+  /// Icarus map value name, e.g. "haven".
+  final String map;
+
+  @JsonKey(defaultValue: <AnalysisRound>[])
+  final List<AnalysisRound> rounds;
+
+  final AnalysisTranscript? transcript;
+  final AnalysisQuality? quality;
+
+  List<TranscriptSegment> get segments => transcript?.segments ?? const [];
+
+  factory Analysis.fromJson(Map<String, dynamic> json) {
+    final version = (json['schemaVersion'] as num?)?.toInt() ?? 0;
+    if (version > supportedAnalysisSchemaVersion) {
+      throw UnsupportedAnalysisVersion(version);
+    }
+    return _$AnalysisFromJson(json);
+  }
+
+  factory Analysis.parse(String source) =>
+      Analysis.fromJson(jsonDecode(source) as Map<String, dynamic>);
+}
+
+@JsonSerializable(createToJson: false)
+class AnalysisVod {
+  const AnalysisVod({
+    required this.path,
+    required this.id,
+    required this.durationMs,
+    this.fps,
+    this.width,
+    this.height,
+    this.audioTracks = const [],
+  });
+
+  final String path;
+  final String id;
+  final int durationMs;
+  final double? fps;
+  final int? width;
+  final int? height;
+
+  @JsonKey(defaultValue: <AudioTrack>[])
+  final List<AudioTrack> audioTracks;
+
+  factory AnalysisVod.fromJson(Map<String, dynamic> json) =>
+      _$AnalysisVodFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class AudioTrack {
+  const AudioTrack({required this.index, this.label, this.codec, this.channels});
+
+  final int index;
+  final String? label;
+  final String? codec;
+  final int? channels;
+
+  factory AudioTrack.fromJson(Map<String, dynamic> json) =>
+      _$AudioTrackFromJson(json);
+}
+
+enum RoundSide { attack, defense }
+
+enum RoundWinner { ally, enemy }
+
+@JsonSerializable(createToJson: false)
+class AnalysisRound {
+  const AnalysisRound({
+    required this.index,
+    required this.number,
+    required this.half,
+    required this.vodStartMs,
+    required this.vodEndMs,
+    required this.scoreBefore,
+    required this.source,
+    required this.confidence,
+    this.side,
+    this.sideSource,
+    this.vodBuyEndMs,
+    this.winner,
+  });
+
+  /// 0-based position in [Analysis.rounds].
+  final int index;
+
+  /// 1-based round number in the match (ally + enemy score before it, + 1).
+  final int number;
+  final int half;
+
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final RoundSide? side;
+
+  /// Where [side] came from: "user" when the user said which side the team
+  /// started on.
+  final String? sideSource;
+
+  final int vodStartMs;
+  final int? vodBuyEndMs;
+  final int vodEndMs;
+  final Score scoreBefore;
+
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final RoundWinner? winner;
+
+  /// "cv" (read from the HUD) or "replay".
+  final String source;
+  final double confidence;
+
+  factory AnalysisRound.fromJson(Map<String, dynamic> json) =>
+      _$AnalysisRoundFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class Score {
+  const Score({required this.ally, required this.enemy});
+
+  final int ally;
+  final int enemy;
+
+  factory Score.fromJson(Map<String, dynamic> json) => _$ScoreFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class AnalysisTranscript {
+  const AnalysisTranscript({
+    required this.asrModel,
+    this.language = 'en',
+    this.vocabVersion,
+    this.audioTrack,
+    this.separation,
+    this.segments = const [],
+  });
+
+  @JsonKey(defaultValue: 'en')
+  final String language;
+  final String asrModel;
+  final String? vocabVersion;
+  final int? audioTrack;
+  final String? separation;
+
+  @JsonKey(defaultValue: <TranscriptSegment>[])
+  final List<TranscriptSegment> segments;
+
+  factory AnalysisTranscript.fromJson(Map<String, dynamic> json) =>
+      _$AnalysisTranscriptFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class TranscriptSegment {
+  const TranscriptSegment({
+    required this.id,
+    required this.vodStartMs,
+    required this.vodEndMs,
+    required this.text,
+    required this.rawText,
+    required this.confidence,
+    this.round,
+    this.speaker,
+    this.words = const [],
+    this.corrections = const [],
+    this.source = 'asr',
+  });
+
+  final String id;
+
+  /// Index of the round this line belongs to, or null between rounds.
+  final int? round;
+  final int vodStartMs;
+  final int vodEndMs;
+  final String? speaker;
+  final String text;
+  final String rawText;
+
+  @JsonKey(defaultValue: <TranscriptWord>[])
+  final List<TranscriptWord> words;
+
+  @JsonKey(defaultValue: <TranscriptCorrection>[])
+  final List<TranscriptCorrection> corrections;
+
+  final double confidence;
+
+  @JsonKey(defaultValue: 'asr')
+  final String source;
+
+  factory TranscriptSegment.fromJson(Map<String, dynamic> json) =>
+      _$TranscriptSegmentFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class TranscriptWord {
+  const TranscriptWord(
+      {required this.w, required this.s, required this.e, required this.p});
+
+  final String w;
+  final int s;
+  final int e;
+  final double p;
+
+  factory TranscriptWord.fromJson(Map<String, dynamic> json) =>
+      _$TranscriptWordFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class TranscriptCorrection {
+  const TranscriptCorrection(
+      {required this.from, required this.to, required this.rule});
+
+  final String from;
+  final String to;
+
+  /// site, term, fuzzy, misheard, homophone or numbers.
+  final String rule;
+
+  factory TranscriptCorrection.fromJson(Map<String, dynamic> json) =>
+      _$TranscriptCorrectionFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class AnalysisQuality {
+  const AnalysisQuality(
+      {required this.roundsDetected, this.roundsExpected, this.warnings = const []});
+
+  final int roundsDetected;
+  final int? roundsExpected;
+
+  @JsonKey(defaultValue: <String>[])
+  final List<String> warnings;
+
+  factory AnalysisQuality.fromJson(Map<String, dynamic> json) =>
+      _$AnalysisQualityFromJson(json);
+}
