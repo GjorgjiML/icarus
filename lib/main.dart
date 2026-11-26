@@ -19,6 +19,7 @@ import 'package:icarus/widgets/press_scale.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce_flutter/adapters.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:icarus/services/deep_link_registrar.dart';
 import 'package:icarus/services/desktop_runtime.dart';
 
@@ -187,6 +188,8 @@ Future<void> main(List<String> args) async {
     () async {
       if (driveBuild) launchClock.start();
       IcarusBinding();
+      // Icarus Pango: the Match Review video player.
+      if (!kIsWeb) MediaKit.ensureInitialized();
       watchForDebugBreadcrumbs();
       // Shad's dialogs, menus, popovers and tooltips animate through
       // flutter_animate, whose default is 300ms linear. Give them the app's

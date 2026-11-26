@@ -6,6 +6,8 @@ list(APPEND FLUTTER_PLUGIN_LIST
   desktop_drop
   desktop_updater
   gtk
+  media_kit_libs_linux
+  media_kit_video
   pasteboard
   screen_retriever_linux
   url_launcher_linux

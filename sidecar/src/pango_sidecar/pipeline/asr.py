@@ -36,6 +36,10 @@ from .vocab_correct import Corrector
 if TYPE_CHECKING:
     from ..protocol import Context
 
+# faster-whisper imports huggingface_hub; models load from local folders only, so keep the hub offline and quiet.
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+
 PAD_MS = 2000
 POST_ROUND_MS = 7000
 NO_SPEECH_DROP = 0.6  # with avg_logprob below LOGPROB_DROP: Whisper's own "this was silence" signal
