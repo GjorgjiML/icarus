@@ -1,17 +1,47 @@
 # Third-party components added by Icarus Pango
 
-| Component | Used for | Licence | Ships? | Notes |
-|---|---|---|---|---|
-| OpenCV (opencv-python) | HUD/minimap CV | Apache-2.0 | yes | |
-| numpy | arrays | BSD-3-Clause | yes | |
-| pydantic | analysis.json models | MIT | yes | |
-| PyYAML | vocab | MIT | yes | |
-| rapidfuzz | vocab correction | MIT | yes | |
-| faster-whisper / CTranslate2 | ASR | MIT | yes | https://github.com/SYSTRAN/faster-whisper |
-| Whisper large-v3 / turbo weights | ASR model | MIT (OpenAI README) / Apache-2.0 (HF card) | downloaded on first use | |
-| WhisperX (optional) | alignment, diarization | BSD-2-Clause | optional | https://github.com/m-bain/whisperX |
-| pyannote speaker-diarization-community-1 (optional) | diarization | CC-BY-4.0, gated | user downloads with own HF token | |
-| Demucs (optional) | vocal separation | MIT code, research-only weights | **no** (dev/personal only) | https://github.com/adefossez/demucs |
-| media_kit (M1) | VOD playback | MIT; libmpv LGPL build on Windows | yes | https://pub.dev/packages/media_kit |
-| ffmpeg | decode/extract | LGPL build required for shipping (ADR 0004) | per ADR 0004 | dev may use any build |
-| valorant-api.com data | vocab generation (dev-time) | community API, not Riot-affiliated | generated YAML only | |
+Versions are the ones locked in `sidecar/uv.lock` and `pubspec.lock` as of M1. "Ships" means it would be
+inside a packaged Pango build; nothing is packaged yet (M1 runs from source).
+
+## Sidecar (Python)
+
+| Component | Version | Used for | Licence | Ships? | Notes |
+|---|---|---|---|---|---|
+| OpenCV (opencv-python) | 5.1.0.95 | HUD digit matching | Apache-2.0 | yes | The wheel bundles FFmpeg (LGPL) and Qt (LGPL); switch to `opencv-python-headless` before packaging. |
+| numpy | 2.5.5 | arrays | BSD-3-Clause | yes | |
+| pydantic | 2.14.4 | `analysis.json` models | MIT | yes | |
+| PyYAML | 6.0.4 | vocab file | MIT | yes | |
+| rapidfuzz | 3.14.6 | vocab correction, eval WER | MIT | yes | |
+| faster-whisper | 1.2.1 | ASR | MIT | yes (asr extra) | https://github.com/SYSTRAN/faster-whisper |
+| CTranslate2 | 4.9.1 | ASR inference | MIT | yes (asr extra) | |
+| onnxruntime | 1.32.0 | Silero VAD inside faster-whisper | MIT | yes (asr extra) | |
+| Silero VAD model | bundled in faster-whisper | voice activity detection | MIT | yes (asr extra) | |
+| tokenizers | 0.22.2 | Whisper tokenizer | Apache-2.0 | yes (asr extra) | |
+| huggingface_hub | 0.36.2 | imported by faster-whisper | Apache-2.0 | yes (asr extra) | Forced offline: the sidecar sets `HF_HUB_OFFLINE=1` and `HF_HUB_DISABLE_TELEMETRY=1`. Models are fetched by Pango's own downloader. |
+| PyAV (av) | 19.0.2 | audio decode inside faster-whisper | BSD-3-Clause | yes (asr extra) | The wheel bundles FFmpeg libraries; check their build licence before packaging. Pango itself decodes audio with the ffmpeg CLI. |
+| tqdm | 4.70.1 | dependency of faster-whisper | MPL-2.0 and MIT | yes (asr extra) | |
+| nvidia-cublas-cu12 | 12.8.4.1 | CUDA GEMM for CTranslate2 | NVIDIA proprietary (CUDA EULA) | installed by uv, not redistributed by us | Redistribution terms must be checked before a packaged build bundles these DLLs. |
+| nvidia-cudnn-cu12 | 9.10.2.21 | cuDNN for CTranslate2 | NVIDIA proprietary (cuDNN SLA) | installed by uv, not redistributed by us | Same as above. |
+| Whisper large-v3 (CTranslate2 conversion) | Systran/faster-whisper-large-v3 @ `edaa852e` | ASR model, `accurate` preset | MIT | downloaded on first use after the user agrees | Pinned commit, weights checked against SHA-256 `69f74147…d4f1`. |
+| Whisper large-v3-turbo (CTranslate2 conversion) | mobiuslabsgmbh/faster-whisper-large-v3-turbo @ `0a363e91` | ASR model, `fast` preset | MIT | downloaded on first use after the user agrees | Pinned, SHA-256 `e76620f8…018da`. |
+| Whisper small (CTranslate2 conversion) | Systran/faster-whisper-small @ `536b0662` | ASR model, CPU fallback | MIT | downloaded on first use after the user agrees | Pinned, SHA-256 `3e305921…d671`. |
+| WhisperX (optional, not used in M1) | | alignment, diarization | BSD-2-Clause | optional | https://github.com/m-bain/whisperX |
+| pyannote speaker-diarization-community-1 (optional, not used in M1) | | diarization | CC-BY-4.0, gated | user downloads with own HF token | |
+| Demucs (optional, not used in M1) | | vocal separation | MIT code, research-only weights | **no** (dev/personal only) | https://github.com/adefossez/demucs |
+| ffmpeg / ffprobe | n8.1.3 (dev) | decode, crop, audio extract | LGPL build required for shipping (ADR 0004) | per ADR 0004 | Run as subprocesses. |
+| valorant-api.com data | | vocab generation (dev-time) | community API, not Riot-affiliated | generated YAML only | |
+
+## App (Dart / Flutter)
+
+| Component | Version | Used for | Licence | Ships? | Notes |
+|---|---|---|---|---|---|
+| media_kit | 1.2.6 | VOD playback | MIT | yes | https://pub.dev/packages/media_kit |
+| media_kit_video | 2.0.1 | video widget | MIT | yes | |
+| media_kit_libs_video / media_kit_libs_windows_video | 1.0.7 / 1.0.11 | native libs | MIT | yes | The Windows build downloads `mpv-dev-x86_64-20230924-git-652a1dd.7z` from media-kit/libmpv-win32-video-build (MD5-checked by its CMake) and ANGLE from alexmercerind/flutter-windows-ANGLE-OpenGL-ES. libmpv and its FFmpeg are LGPL builds; ship them as separate DLLs (they are) with their licence notices. |
+| media_kit_libs_{android,ios,macos,linux} | 1.3.8 / 1.1.4 / 1.1.4 / 1.2.1 | other platforms (unused) | MIT | no (Windows only) | Pulled in by media_kit_libs_video. |
+| wakelock_plus (+ platform_interface) | 1.5.2 / 1.7.0 | keeps the screen on during playback (media_kit dependency) | BSD-3-Clause | yes | |
+| package_info_plus (+ platform_interface) | 9.0.1 / 3.2.1 | media_kit dependency | BSD-3-Clause | yes | |
+| safe_local_storage | 2.0.7 | media_kit dependency | MIT | yes | |
+| synchronized | 3.6.1+1 | media_kit dependency | MIT | yes | |
+| universal_platform | 1.1.0 | media_kit dependency | MIT | yes | |
+| uri_parser | 3.0.2 | media_kit dependency | MIT | yes | |
