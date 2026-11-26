@@ -1,0 +1,10 @@
+---
+description: Flutter/Dart conventions for Pango Match Review code
+globs: lib/pango/**,test/pango/**
+alwaysApply: false
+---
+- Use FVM: `fvm flutter ...`. Riverpod for state, shadcn_ui components, values from `lib/const/settings.dart`, rules in `DESIGN.md`.
+- Reuse `lib/replay/` (map projection, playback, frame rendering) instead of re-implementing map drawing.
+- Never block the UI on the sidecar: all sidecar calls are async streams with progress; show plain-language errors.
+- `analysis.json` models: json_serializable, tolerate unknown fields, refuse unknown major `schemaVersion`. Don't edit `*.g.dart`; run `fvm dart run build_runner build --delete-conflicting-outputs`.
+- Keep wiring diffs into upstream files minimal; add tests under `test/pango/`.

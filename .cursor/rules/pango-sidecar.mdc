@@ -1,0 +1,11 @@
+---
+description: Python sidecar conventions (CV + ASR pipeline)
+globs: sidecar/**
+alwaysApply: false
+---
+- Python 3.12 + uv (`uv sync --extra dev --extra asr`, `uv run pytest`, `uv run pango-sidecar --selftest`).
+- stdout is the NDJSON protocol only; logs go to stderr. Every request gets exactly one result or error; long work emits `progress` events.
+- One module per pipeline stage in `src/pango_sidecar/pipeline/`; stages idempotent and resumable via the analysis cache dir.
+- ffmpeg/ffprobe via subprocess with argument lists (no shell strings). Never write into the Icarus library.
+- ASR defaults: faster-whisper large-v3 fp16 CUDA (fast: large-v3-turbo; cpu: int8), language en, vad_filter, condition_on_previous_text False, word timestamps, vocab biasing from `vocab/valorant.yaml`. Keep VRAM ≤ 6 GB.
+- Tests use small fixtures in `sidecar/tests/fixtures/` (cropped PNGs, short WAVs); never commit VODs or model weights.

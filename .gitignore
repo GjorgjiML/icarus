@@ -64,3 +64,6 @@ windows/.ffmpeg-cache/
 
 # Built from lib/l10n/*.arb by flutter gen-l10n (pubspec `generate: true`).
 lib/l10n/generated/
+
+# Icarus Pango: local match VODs are never committed.
+/Vods/

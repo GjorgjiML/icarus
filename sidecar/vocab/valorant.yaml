@@ -1,0 +1,787 @@
+generated:
+  source: https://valorant-api.com/v1
+  at: '2026-11-26'
+  agents:
+    Astra:
+      role: Controller
+      abilities:
+      - Nova Pulse
+      - Nebula
+      - Gravity Well
+      - Cosmic Divide
+      - Astral Form
+    Breach:
+      role: Initiator
+      abilities:
+      - Flashpoint
+      - Fault Line
+      - Aftershock
+      - Rolling Thunder
+    Brimstone:
+      role: Controller
+      abilities:
+      - Stim Beacon
+      - Incendiary
+      - Sky Smoke
+      - Orbital Strike
+    Chamber:
+      role: Sentinel
+      abilities:
+      - Rendezvous
+      - Trademark
+      - Headhunter
+      - Tour De Force
+    Clove:
+      role: Controller
+      abilities:
+      - Pick-me-up
+      - Ruse
+      - Not Dead Yet
+      - Meddle
+    Cypher:
+      role: Sentinel
+      abilities:
+      - Cyber Cage
+      - Spycam
+      - Trapwire
+      - Neural Theft
+    Deadlock:
+      role: Sentinel
+      abilities:
+      - Sonic Sensor
+      - Barrier Mesh
+      - GravNet
+      - Annihilation
+    Fade:
+      role: Initiator
+      abilities:
+      - Seize
+      - Haunt
+      - Prowler
+      - Nightfall
+      - Terror Trails
+    Gekko:
+      role: Initiator
+      abilities:
+      - Wingman
+      - Dizzy
+      - Mosh Pit
+      - Thrash
+      - Globule
+    Harbor:
+      role: Controller
+      abilities:
+      - High Tide
+      - Storm Surge
+      - Cove
+      - Reckoning
+    Hush:
+      role: Duelist
+      abilities:
+      - Flashbulb
+      - Displacement
+      - Flow
+      - Suspension
+      - Telekinesis
+    Iso:
+      role: Duelist
+      abilities:
+      - Undercut
+      - Kill Contract
+      - Double Tap
+      - Contingency
+      - Focus
+    Jett:
+      role: Duelist
+      abilities:
+      - Updraft
+      - Tailwind
+      - Cloudburst
+      - Blade Storm
+      - Drift
+    KAY/O:
+      role: Initiator
+      abilities:
+      - FRAG/ment
+      - FLASH/drive
+      - ZERO/point
+      - NULL/cmd
+    Killjoy:
+      role: Sentinel
+      abilities:
+      - Nanoswarm
+      - ALARMBOT
+      - TURRET
+      - Lockdown
+    Miks:
+      role: Controller
+      abilities:
+      - M-pulse
+      - Waveform
+      - Harmonize
+      - Bassquake
+    Neon:
+      role: Duelist
+      abilities:
+      - High Gear
+      - Relay Bolt
+      - Fast Lane
+      - Overdrive
+      - Battery
+    Omen:
+      role: Controller
+      abilities:
+      - Paranoia
+      - Dark Cover
+      - Shrouded Step
+      - From the Shadows
+    Phoenix:
+      role: Duelist
+      abilities:
+      - Blaze
+      - Hot Hands
+      - Curveball
+      - Run it Back
+      - Inner Fire
+    Raze:
+      role: Duelist
+      abilities:
+      - Blast Pack
+      - Paint Shells
+      - Boom Bot
+      - Showstopper
+    Reyna:
+      role: Duelist
+      abilities:
+      - Devour
+      - Dismiss
+      - Leer
+      - Empress
+      - Vitality
+    Sage:
+      role: Sentinel
+      abilities:
+      - Slow Orb
+      - Healing Orb
+      - Barrier Orb
+      - Resurrection
+    Skye:
+      role: Initiator
+      abilities:
+      - Trailblazer
+      - Guiding Light
+      - Regrowth
+      - Seekers
+    Sova:
+      role: Initiator
+      abilities:
+      - Shock Bolt
+      - Recon Bolt
+      - Owl Drone
+      - Hunter's Fury
+    Tejo:
+      role: Initiator
+      abilities:
+      - Guided Salvo
+      - Special Delivery
+      - Armageddon
+      - Stealth Drone
+    Veto:
+      role: Sentinel
+      abilities:
+      - Interceptor
+      - Crosscut
+      - Evolution
+      - Chokehold
+    Viper:
+      role: Controller
+      abilities:
+      - Poison Cloud
+      - Toxic Screen
+      - Snake Bite
+      - Viper's Pit
+      - Toxin
+    Vyse:
+      role: Sentinel
+      abilities:
+      - Shear
+      - Arc Rose
+      - Razorvine
+      - Steel Garden
+    Waylay:
+      role: Duelist
+      abilities:
+      - Refract
+      - Saturate
+      - Lightspeed
+      - Convergent Paths
+    Yoru:
+      role: Duelist
+      abilities:
+      - FAKEOUT
+      - BLINDSIDE
+      - GATECRASH
+      - DIMENSIONAL DRIFT
+  weapons:
+  - Ares
+  - Bandit
+  - Bucky
+  - Bulldog
+  - Classic
+  - Frenzy
+  - Ghost
+  - Guardian
+  - Judge
+  - Marshal
+  - Melee
+  - Odin
+  - Operator
+  - Outlaw
+  - Phantom
+  - Sheriff
+  - Shorty
+  - Spectre
+  - Stinger
+  - Vandal
+  - Warden
+  maps:
+    Abyss:
+      uuid: 224b0a95-48b9-f703-1bd8-67aca101a61f
+      transform:
+        xMultiplier: 8.1e-05
+        yMultiplier: -8.1e-05
+        xScalarToAdd: 0.5
+        yScalarToAdd: 0.5
+      callouts:
+      - A Bridge
+      - A Link
+      - A Lobby
+      - A Main
+      - A Secret
+      - A Security
+      - A Site
+      - A Tower
+      - A Vent
+      - Attacker Side Spawn
+      - B Danger
+      - B Link
+      - B Lobby
+      - B Main
+      - B Nest
+      - B Site
+      - B Tower
+      - Defender Side Spawn
+      - Mid Bend
+      - Mid Bottom
+      - Mid Catwalk
+      - Mid Library
+      - Mid Top
+    Ascent:
+      uuid: 7eaecc1b-4337-bbf6-6ab9-04b8f06b3319
+      transform:
+        xMultiplier: 7.0e-05
+        yMultiplier: -7.0e-05
+        xScalarToAdd: 0.813895
+        yScalarToAdd: 0.573242
+      callouts:
+      - A Garden
+      - A Lobby
+      - A Main
+      - A Rafters
+      - A Site
+      - A Tree
+      - A Window
+      - A Wine
+      - Attacker Side Spawn
+      - B Boat House
+      - B Lobby
+      - B Main
+      - B Site
+      - Defender Side Spawn
+      - Mid Bottom
+      - Mid Catwalk
+      - Mid Courtyard
+      - Mid Cubby
+      - Mid Link
+      - Mid Market
+      - Mid Pizza
+      - Mid Top
+    Bind:
+      uuid: 2c9d57ec-4431-9c5e-2939-8f9ef6dd5cba
+      transform:
+        xMultiplier: 5.9e-05
+        yMultiplier: -5.9e-05
+        xScalarToAdd: 0.576941
+        yScalarToAdd: 0.967566
+      callouts:
+      - A Bath
+      - A Cubby
+      - A Exit
+      - A Lamps
+      - A Link
+      - A Lobby
+      - A Short
+      - A Site
+      - A Teleporter
+      - A Tower
+      - Attacker Side Cave
+      - Attacker Side Spawn
+      - B Elbow
+      - B Exit
+      - B Fountain
+      - B Garden
+      - B Hall
+      - B Link
+      - B Long
+      - B Short
+      - B Site
+      - B Teleporter
+      - B Window
+      - Defender Side Spawn
+    Breeze:
+      uuid: 2fb9a4fd-47b8-4e7d-a969-74b4046ebd53
+      transform:
+        xMultiplier: 7.0e-05
+        yMultiplier: -7.0e-05
+        xScalarToAdd: 0.465123
+        yScalarToAdd: 0.833078
+      callouts:
+      - A Bridge
+      - A Lobby
+      - A Pyramids
+      - A Ramp
+      - A Shop
+      - A Site
+      - Attacker Side Spawn
+      - B Back
+      - B Elbow
+      - B Main
+      - B Site
+      - B Tunnel
+      - B Wall
+      - B Window
+      - Defender Side Arches
+      - Defender Side Spawn
+      - Mid Bottom
+      - Mid Cannon
+      - Mid Hall
+      - Mid Nest
+      - Mid Pillar
+      - Mid Top
+      - Mid Wood Doors
+    Corrode:
+      uuid: 1c18ab1f-420d-0d8b-71d0-77ad3c439115
+      transform:
+        xMultiplier: 7.0e-05
+        yMultiplier: -7.0e-05
+        xScalarToAdd: 0.526158
+        yScalarToAdd: 0.5
+      callouts:
+      - A Crane
+      - A Elbow
+      - A Link
+      - A Lobby
+      - A Main
+      - A Pocket
+      - A Site
+      - A Yard
+      - Attacker Side Spawn
+      - B Arch
+      - B Elbow
+      - B Link
+      - B Lobby
+      - B Main
+      - B Site
+      - B Tower
+      - Defender Side Spawn
+      - Mid Bottom
+      - Mid Stairs
+      - Mid Top
+      - Mid Window
+    District:
+      uuid: 690b3ed2-4dff-945b-8223-6da834e30d24
+      transform:
+        xMultiplier: 0
+        yMultiplier: 0
+        xScalarToAdd: 0
+        yScalarToAdd: 0
+      callouts:
+      - Attacker Side Box
+      - Attacker Side Nest
+      - Attacker Side Spawn
+      - Attacker Side Stairs
+      - Attacker Side Wall
+      - Defender Side Box
+      - Defender Side Nest
+      - Defender Side Spawn
+      - Defender Side Stairs
+      - Defender Side Wall
+      - Mid Generator
+      - Mid Horseshoe
+      - Mid Sewer
+    Drift:
+      uuid: 2c09d728-42d5-30d8-43dc-96a05cc7ee9d
+      transform:
+        xMultiplier: 0
+        yMultiplier: 0
+        xScalarToAdd: 0
+        yScalarToAdd: 0
+      callouts:
+      - Attacker Side Alley
+      - Attacker Side Nest
+      - Attacker Side Spawn
+      - Attacker Side Tower
+      - Attacker Side Yard
+      - Defender Side Alley
+      - Defender Side Nest
+      - Defender Side Spawn
+      - Defender Side Tower
+      - Defender Side Yard
+      - Mid Water
+    Fracture:
+      uuid: b529448b-4d60-346e-e89e-00a4c527a405
+      transform:
+        xMultiplier: 7.8e-05
+        yMultiplier: -7.8e-05
+        xScalarToAdd: 0.556952
+        yScalarToAdd: 1.155886
+      callouts:
+      - A Dish
+      - A Door
+      - A Drop
+      - A Gate
+      - A Hall
+      - A Link
+      - A Main
+      - A Rope
+      - A Site
+      - Attacker Side Bridge
+      - Attacker Side Spawn
+      - B Arcade
+      - B Bench
+      - B Canteen
+      - B Generator
+      - B Link
+      - B Main
+      - B Site
+      - B Tower
+      - B Tree
+      - B Tunnel
+      - Defender Side Spawn
+    Haven:
+      uuid: 2bee0dc9-4ffe-519b-1cbd-7fbe763a6047
+      transform:
+        xMultiplier: 7.5e-05
+        yMultiplier: -7.5e-05
+        xScalarToAdd: 1.09345
+        yScalarToAdd: 0.642728
+      callouts:
+      - A Garden
+      - A Link
+      - A Lobby
+      - A Long
+      - A Sewer
+      - A Site
+      - A Tower
+      - Attacker Side Spawn
+      - B Back
+      - B Site
+      - C Cubby
+      - C Garage
+      - C Link
+      - C Lobby
+      - C Long
+      - C Site
+      - C Window
+      - Defender Side Spawn
+      - Mid Courtyard
+      - Mid Doors
+      - Mid Window
+    Icebox:
+      uuid: e2ad5c54-4114-a870-9641-8ea21279579a
+      transform:
+        xMultiplier: 7.2e-05
+        yMultiplier: -7.2e-05
+        xScalarToAdd: 0.460214
+        yScalarToAdd: 0.304687
+      callouts:
+      - A Belt
+      - A Nest
+      - A Pipes
+      - A Rafters
+      - A Screen
+      - A Site
+      - Attacker Side Spawn
+      - B Back
+      - B Cubby
+      - B Fence
+      - B Garage
+      - B Green
+      - B Hall
+      - B Hut
+      - B Kitchen
+      - B Orange
+      - B Site
+      - B Snow Pile
+      - B Snowman
+      - B Tube
+      - B Yellow
+      - Defender Side Spawn
+      - Mid Blue
+      - Mid Boiler
+      - Mid Pallet
+    Kasbah:
+      uuid: 12452a9d-48c3-0b02-e7eb-0381c3520404
+      transform:
+        xMultiplier: 0
+        yMultiplier: 0
+        xScalarToAdd: 0
+        yScalarToAdd: 0
+      callouts:
+      - Attacker Side Angle Box
+      - Attacker Side Flat Box
+      - Attacker Side Link
+      - Attacker Side Nest
+      - Attacker Side Ramp
+      - Attacker Side Spawn
+      - Attacker Side Tunnel
+      - Attacker Side Window
+      - Defender Side Angle Box
+      - Defender Side Flat Box
+      - Defender Side Link
+      - Defender Side Nest
+      - Defender Side Ramp
+      - Defender Side Spawn
+      - Defender Side Tunnel
+      - Defender Side Window
+      - Mid Pit
+      - Mid Tower
+    Lotus:
+      uuid: 2fe4ed3a-450a-948b-6d6b-e89a78e680a9
+      transform:
+        xMultiplier: 7.2e-05
+        yMultiplier: -7.2e-05
+        xScalarToAdd: 0.454789
+        yScalarToAdd: 0.917752
+      callouts:
+      - A Door
+      - A Drop
+      - A Hut
+      - A Link
+      - A Lobby
+      - A Main
+      - A Root
+      - A Rubble
+      - A Site
+      - A Stairs
+      - A Top
+      - A Tree
+      - Attacker Side Spawn
+      - B Main
+      - B Pillars
+      - B Site
+      - B Upper
+      - C Bend
+      - C Door
+      - C Gravel
+      - C Hall
+      - C Link
+      - C Lobby
+      - C Main
+      - C Mound
+      - C Site
+      - C Waterfall
+      - Defender Side Spawn
+    Pearl:
+      uuid: fd267378-4d1d-484f-ff52-77821ed10dc2
+      transform:
+        xMultiplier: 7.8e-05
+        yMultiplier: -7.8e-05
+        xScalarToAdd: 0.480469
+        yScalarToAdd: 0.916016
+      callouts:
+      - A Art
+      - A Dugout
+      - A Flowers
+      - A Link
+      - A Main
+      - A Restaurant
+      - A Secret
+      - A Site
+      - Attacker Side Spawn
+      - B Club
+      - B Hall
+      - B Link
+      - B Main
+      - B Ramp
+      - B Screen
+      - B Site
+      - B Tower
+      - B Tunnel
+      - Defender Side Records
+      - Defender Side Spawn
+      - Defender Side Water
+      - Mid Connector
+      - Mid Doors
+      - Mid Plaza
+      - Mid Shops
+      - Mid Top
+    Split:
+      uuid: d960549e-485c-e861-8d71-aa9d1aed12a2
+      transform:
+        xMultiplier: 7.8e-05
+        yMultiplier: -7.8e-05
+        xScalarToAdd: 0.842188
+        yScalarToAdd: 0.697578
+      callouts:
+      - A Back
+      - A Lobby
+      - A Main
+      - A Rafters
+      - A Ramps
+      - A Screens
+      - A Sewer
+      - A Site
+      - A Tower
+      - Attacker Side Spawn
+      - B Alley
+      - B Back
+      - B Garage
+      - B Link
+      - B Lobby
+      - B Rafters
+      - B Site
+      - B Stairs
+      - B Tower
+      - Defender Side Spawn
+      - Mid Bottom
+      - Mid Mail
+      - Mid Top
+      - Mid Vent
+    Summit:
+      uuid: 756da597-416b-c0f2-f47b-afbdf28670bc
+      transform:
+        xMultiplier: 7.5e-05
+        yMultiplier: -7.5e-05
+        xScalarToAdd: 0.047401
+        yScalarToAdd: 0.978891
+      callouts:
+      - A Art
+      - A Cave
+      - A Garden
+      - A Hall
+      - A Link
+      - A Lobby
+      - A Main
+      - A Site
+      - Attacker Side Spawn
+      - B Drop
+      - B Gym
+      - B Link
+      - B Lobby
+      - B Main
+      - B Site
+      - B Tower
+      - B Trophy
+      - Defender Side Spawn
+      - Mid Bend
+      - Mid Bottom
+      - Mid Fountain
+      - Mid Tiles
+      - Mid Top
+      - Mid Window
+    Sunset:
+      uuid: 92584fbe-486a-b1b2-9faa-39b0f486b498
+      transform:
+        xMultiplier: 7.8e-05
+        yMultiplier: -7.8e-05
+        xScalarToAdd: 0.5
+        yScalarToAdd: 0.515625
+      callouts:
+      - A Alley
+      - A Elbow
+      - A Link
+      - A Lobby
+      - A Main
+      - A Site
+      - Attacker Side Spawn
+      - B Boba
+      - B Lobby
+      - B Main
+      - B Market
+      - B Site
+      - Defender Side Spawn
+      - Mid Bottom
+      - Mid Courtyard
+      - Mid Tiles
+      - Mid Top
+aliases:
+  Brimstone:
+  - brim
+  Killjoy:
+  - kj
+  Cypher:
+  - cyph
+  Chamber:
+  - chamb
+  Deadlock:
+  - dl
+slang:
+- heaven
+- hell
+- hookah
+- garage
+- showers
+- lamps
+- market
+- pizza
+- generator
+- rafters
+- ct
+- spawn
+- one shot
+- one hp
+- lit
+- tagged
+- full
+- half
+- eco
+- force buy
+- full buy
+- save
+- bonus
+- thrifty
+- plant
+- defuse
+- tap
+- stick
+- fake
+- rotate
+- flank
+- lurk
+- trade
+- entry
+- default
+- execute
+- retake
+- post plant
+- spike down
+- spike spotted
+- op
+- sheriff
+- ult
+- util
+- smokes
+- flash
+- molly
+- drone
+- dart
+- wall
+- tp
+- dash
+- updraft
+- satchel
+- nade
+- stim
+- orb
+- ult orb

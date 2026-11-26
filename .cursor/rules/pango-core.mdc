@@ -1,0 +1,10 @@
+---
+description: Icarus Pango core rules (always on)
+alwaysApply: true
+---
+- Read `AGENTS.md` and `SPEC.md` before non-trivial work; build one milestone at a time (SPEC §11).
+- Everything runs locally: no cloud APIs, telemetry or uploads of VODs/audio/transcripts/positions.
+- Never push to the `upstream` remote, never run release/publish scripts, never deploy or sign in to Icarus Convex; dev runs use an isolated `--hive-store-dir`.
+- Don't change the Icarus library/Hive format or `.ica` round-trip for Pango; Pango data is a rebuildable cache outside the library.
+- No GPL/AGPL code or models in shipping dependencies; log new deps in `docs/pango/THIRD_PARTY.md` and modified upstream files in `docs/pango/MODIFIED_FILES.md`.
+- Every CV/ASR output carries `source` + `confidence`; report measured metrics, never guessed ones.

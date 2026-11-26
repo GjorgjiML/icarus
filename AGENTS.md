@@ -1,62 +1,90 @@
-i(Dara,me) want to write this to you(agent). Icarus is mine, and we take care of it together. This branch is where Icarus learns to live online.
+# AGENTS.md — Icarus Pango (fork of SunkenInTime/icarus)
 
-Icarus is a Valorant strategy and lineup tool: a desktop Flutter app where players, igl's, and coaches draw plans on maps, place agents and abilities, and build a library of their tactical work. The shipped version keeps everything on the user's machine. This branch adds the cloud: accounts, a Convex backend, sync, and shared strategies. The web beta is public and real users keep their libraries on the production deployment. We are still finding the right shape for these features, but the shape now has people living in it.
+You are building **Icarus Pango**: a fork of Icarus (Flutter desktop VALORANT strategy planner) that adds a
+local **Match Review** mode — load a game VOD, detect rounds, place players on the Icarus map per round,
+and show VALORANT-aware transcripts of the team's voice comms. Product + technical truth lives in
+[`SPEC.md`](SPEC.md). Build it milestone by milestone (SPEC §11). The kickoff prompt is [`PROMPT.md`](PROMPT.md).
 
-Quick glossary of relevant parties in this document:
+Owner: Gjorgji (GitHub `GjorgjiML`). Upstream author: Dara Adedeji. Upstream's own agent guide is preserved
+verbatim in [`AGENTS.icarus.md`](AGENTS.icarus.md): its engineering philosophy (simple, obvious, library is
+sacred, round-trip everything, user is mid-thought) **still applies** to all code you touch. Its rules about
+Dara's Convex deployments, release publishing, test accounts on Dara's PC, and merging your own PRs do
+**not** apply here — this section overrides them.
 
-you - the agent reading this document and working on Icarus directly.
-me/we/us - the humans contributing to Icarus. This is the party talking to you as we build.
-users - Valorant players and coaches. They are not developers. They will never read an error log, they will only feel whether the app worked.
+## Hard rules
+1. **Everything local.** No cloud APIs, telemetry or uploads for VODs, audio, transcripts or positions. Network is
+   allowed only for user-initiated, pinned + SHA-256-checked model downloads and dev-time tooling.
+2. **Never push to `upstream`** (SunkenInTime/icarus; its push URL is deliberately disabled). Work on branches, push
+   only to `origin` (Gjorgji's fork) when asked. Never run `scripts/publish_prerelease_local.ps1` or release
+   workflows (they force-push gh-pages / publish builds). Never deploy or run `npx convex deploy`, and never point
+   the app at Icarus production Convex; run in **local mode (signed out)**.
+3. **Don't break Icarus.** Strategy editor, lineups, replay viewer, `.ica` import/export and library backups must keep
+   working and round-tripping. Do not change Hive models / library format for Pango; Pango data is a rebuildable
+   **cache** outside the library (SPEC §5). Never edit generated files (`*.g.dart`); regenerate with
+   `fvm dart run build_runner build --delete-conflicting-outputs`.
+4. **Licences.** Keep `LICENSE` + `NOTICE`. New files get a header comment `// Icarus Pango addition — Apache-2.0`
+   (Python: `#`). When you substantially modify an upstream file, add it to `docs/pango/MODIFIED_FILES.md`
+   (Apache-2.0 §4(b)). No GPL/AGPL code or models in anything that ships (no Ultralytics, no ooz/oozextract,
+   Demucs weights dev-only). Record every new dependency + licence in `docs/pango/THIRD_PARTY.md`.
+5. **Don't invent accuracy.** Every CV/ASR output carries `source` and `confidence`; the UI shows uncertainty.
+   Report metrics from the eval scripts, never guesses.
+6. **One milestone at a time.** Finish the milestone's exit criteria (SPEC §11) with tests before starting the next.
+   If the spec is wrong or ambiguous, say so loudly and propose the fix in `SPEC.md` rather than silently diverging.
 
-And the words we use when we work:
+## Repo layout (what matters for Pango)
+```
+lib/                     Flutter app (Riverpod). Existing code: strategy editor, library, replay viewer.
+lib/replay/              Existing .vrf replay pipeline: decoder FFI, document model, map projection, playback.
+                         REUSE it (replay_map_projection.dart, replay_playback.dart, replay_frame.dart).
+lib/pango/               NEW: Match Review feature (match_review/, overview/, timeline/, sidecar/, model/).
+native/replay/           Rust .vrf decoder over FFI (vrfkit); built by windows/CMakeLists.txt via cargo.
+native/height/           C++ height/visibility module.
+assets/maps, assets/agents  Map SVGs, height models, agent art (reuse for icons/templates).
+sidecar/                 NEW: Python 3.12 analysis engine (uv). NDJSON over stdio. See sidecar/README.md.
+sidecar/vocab/valorant.yaml  VALORANT vocabulary (generated + hand-kept slang/aliases).
+test/pango/              NEW: Dart tests for Pango.
+docs/adr/                Upstream ADRs (read 0004 ffmpeg, 0006 replay decoder). Add Pango ADRs as docs/adr/pango-NNNN-*.md.
+docs/replay-format.md    Decoded replay JSON — the source of truth for mode A facts.
+docs/vision-model.md     Map transforms / minimap UV conventions.
+SPEC.md / PROMPT.md      Pango spec and kickoff prompt.
+```
 
-simple - how cleanly the logic breaks down. each step follows from the last, no step doing two jobs.
-obvious - the next reader never asks "why is this here?". measured by the reader. not always simple; sometimes obvious has more parts.
-the library - a user's saved strategies, folders, and lineups. in local mode it lives only on their machine; in cloud mode a copy lives on the server. both copies are the user's work.
-round-trip - export then import with nothing lost.
-local mode - the shipped behavior: signed out, library on disk, exactly what main's users have today.
-cloud mode - signed in, library synced to Convex.
-op - one queued change to cloud data. an op lands when the server accepts it.
+## Stack
+- Flutter **3.44.4 via FVM** (`.fvmrc`), Dart ≥3.4.3, Riverpod, shadcn_ui, Hive (library). Windows desktop is the target.
+- Rust toolchain pinned in `native/replay/rust-toolchain.toml` (rustup auto-installs); VS 2022 Build Tools (C++).
+- Sidecar: Python 3.12 + uv; OpenCV, numpy, pydantic, rapidfuzz; faster-whisper (CUDA) for ASR; optional WhisperX
+  (alignment/diarization), Demucs (separation, dev-only). ffmpeg/ffprobe as subprocesses.
+- Video playback in Flutter: `media_kit` + `media_kit_video` + `media_kit_libs_video` (add in M1; record licence).
+- Reference machine: Windows 11, Ryzen 7 5800X, 32 GB, RTX 3070 8 GB (keep VRAM ≤ 6 GB).
 
-The domain vocabulary (strategy, page, lineup, .ica file, and friends) lives in CONTEXT.md, use those words exactly. DESIGN.md holds the rules for how we build UI (the values themselves live in `lib/const/settings.dart`), read it before touching UI. PRODUCT.md holds who this is for and how it must feel.
+## Commands (PowerShell, from repo root)
+```powershell
+fvm flutter pub get
+fvm flutter run -d windows --dart-entrypoint-args "--hive-store-dir=$env:LOCALAPPDATA\IcarusPango\dev-hive"   # isolated library
+fvm flutter analyze
+fvm flutter test                    # all Dart tests; Pango only: fvm flutter test test/pango
+fvm dart run build_runner build --delete-conflicting-outputs
+cd sidecar; uv sync --extra dev --extra asr; uv run pytest; uv run pango-sidecar --selftest; cd ..
+'{"id":"1","method":"ping"}' | uv run --directory sidecar pango-sidecar
+```
+Use an isolated `--hive-store-dir` for every dev run so the user's real Icarus library is never touched.
 
-Here's the philosophy we work by:
+## Conventions
+- Dart: follow `analysis_options.yaml`, `DESIGN.md` and values in `lib/const/settings.dart`; domain words from
+  `CONTEXT.md` (Replay, Perspective, Strategy, Page…). New Pango words: **VOD** (a video file, distinct from a
+  Replay `.vrf`), **Analysis** (the cache for one VOD), **Round** (index 0-based, number 1-based), **Callout**,
+  **Comms** (voice track/transcript).
+- Pango Dart code lives under `lib/pango/`; touch upstream files only for wiring (navigation entry, providers) and keep
+  those diffs minimal.
+- Sidecar: one module per pipeline stage; pure functions where possible; stdout = protocol only, logs to stderr;
+  type hints + pydantic models mirroring `analysis.json`; ruff clean.
+- `analysis.json` schema changes: bump `schemaVersion`, update SPEC §5, the Dart model, the pydantic model and a
+  fixture test in the same commit.
+- Tests ship with features: pytest for sidecar stages (fixtures = small cropped PNGs/short WAVs under
+  `sidecar/tests/fixtures/`, never full VODs), Dart unit/widget tests in `test/pango/`.
+- Commits: small, imperative subject, mention milestone (e.g. `M1: round state machine from HUD digits`).
 
-After audits, investigations, or substantial testing runs, read [answers.md](answers.md) before reporting the outcome.
-
-Before changing view cones, map blockers, or elevation handling, read [docs/vision-model.md](docs/vision-model.md). It defines which data controls wall placement and height.
-
-## The library is sacred
-Corrupted or dropped library data is unrecoverable. In local mode nothing here changes: a change to the Hive models means source models and generated adapters, plus a migration (`lib/migrations/`) whenever data written by a past version would not load correctly in this one. A new field whose default reproduces the old behavior needs no migration; a test that reads a record written without the field proves it. In cloud mode the op queue holds work the user believes is saved. Every op either lands or the user is told, on screen, before they walk away. When a write path is uncertain, fail loudly without saving rather than save something wrong.
-
-Size is part of placement. A placed item saves the top-left of its box, and the box comes from its definition in `lib/const/`, so changing an ability's size, shape or anchor moves every saved one on screen without changing a byte. Keep the box the saved positions were placed in and change only what is drawn inside it (`CircleAbility.storedSize`, `storedAgentAnchor`), then prove it with a render of an old placement that lands on the same pixel. When the new drawing cannot fit the old box, it needs a migration, like Paranoia's (#222).
-
-## Sync status is a promise
-The chip that says synced is the app promising the work is on the server. A conflict resolved in silence makes the app lie. So does an op dropped after retries, and so do offline edits with no badge. A user who catches the app lying once stops trusting it with their library. Every state the user's work can be in has a face on screen, and when the true state is uncertain, show uncertainty.
-
-## The server has users now
-The clay hardened: production Convex holds real users' libraries, and a cloud library is as sacred as a local one. Never wipe a deployment that users write to. A schema change ships as a migration: widen the schema so old and new rows both validate, backfill in pages that reschedule themselves and record when they finish (`backfillAssetReferences` in `convex/maintenance.ts` is the pattern), and only narrow the schema once the backfill is done everywhere. Merging `convex/` changes deploys to production, so every server change must keep working with the web build that is live and every desktop build we shipped; gate new server strictness behind something new clients opt into. The dev deployment still holds only our data and can be reshaped freely.
-
-## Everything exported must come home
-Every .ica file and library backup from every version we ever shipped must round-trip. When you change what a strategy contains, export and import change with it in the same commit.
-
-## The server is reading it now
-On main we build the data layer as if a server were already reading it. Here one is. `convex/` reads every byte the client writes and has never seen our widgets, and that stays true: payloads carry a payloadVersion, rows carry a revision, JSON is canonical, and nothing under `lib/collab/` or `convex/` imports UI. Cloud came after the desktop app, so people expect it to behave like the local app they already know. When the data model makes that hard, the gap is worth bringing to me.
-
-## The user is mid-thought
-People use Icarus while their tactical idea is still hot, the interface must never make them wait or wonder. The network is never in that loop. Edits hit the canvas immediately and the queue catches up behind them. When a feature works but feels wrong, it is not done.
-
-## Fight for the obvious solution
-Measure twice, cut once: understand the problem fully before building, because cleverness is what gets written when you haven't. The biggest simplicity win is refusing to solve problems we don't have. Good code is the most simple thing that delivers full functionality, nothing traded away, nothing bolted on. Push back when you see a more obvious way.
-
-## Some general rules
-These steer us in the right direction. They are not hard-set, but default to following them; if you think one should be ignored, be very loud about it and get approval from us first.
-
-- Never edit generated files (`*.g.dart`, `convex/_generated/`). Edit the source models or schema, then regenerate (`dart run build_runner build --delete-conflicting-outputs`; Convex regenerates via `npx convex dev`).
-- Convex behavior is defined by the current schema, source, generated types, and tests in this repository. If an API detail is uncertain, check the current official Convex documentation before editing, then prove the change with `npx tsc --noEmit` and `npm run test:convex`.
-- Each thread owns one running instance of the app, and never touches another's. Start yours once, keyed by your worktree or branch name: `flutter run -d macos --pid-file /tmp/icarus-<key>.pid --dart-entrypoint-args "--hive-store-dir=<dir>"`, with `<dir>` = `~/Library/Containers/xyz.icarus-strats/Data/Library/Application Support/icarus-<key>` so its library is yours alone, launched from an unsandboxed shell or it draws but takes no clicks. Instances share a window frame, so move yours aside before you click. After every edit, hot reload it with `kill -USR1 $(cat /tmp/icarus-<key>.pid)`; the tool's stdin is not a terminal, so typing `r` does nothing. Keep it running for the thread, and kill it when the thread ends. The signed-in session is shared across instances: sign out from yours and you sign everyone out.
-- Verify in the running app with tool/drive: `build.ps1` builds a driver build, `run.ps1` runs a script and fails on errors, misplaced items or unsaved work. On Linux, `dart tool/drive/linux.dart build` and `run` do the same on a private screen, for iterating; Icarus doesn't ship on Linux, so final checks stay on Windows (`tool/drive/README.md`). Add scripts under `tool/drive/scripts` instead of a scratch driver.
-- A PR picks its own CI. Put a `ci:` line in its description naming the lanes your change can break (`ci: test web`), or `ci: skip` when your local checks already cover it. The lanes are listed above the `changes` job in `.github/workflows/ci.yml`. Lanes that guard production and the library run anyway when their files change.
-- Merge your own PRs once checks pass, the review is clean, and the change has been seen and used in a running build. Anything touching the library format, migrations or the sync protocol is a one-way door: staged rollout, and I look first.
-- Test accounts live outside the repo, on my Windows PC in `~/.agents/secrets/icarus/test-accounts.md`; `make-test-user.mjs` beside it makes more. Never copy a password into the repo, a PR or a report. Use two accounts when more than one person is involved.
-- Do not add generated agent guidance or bundled skills back to the repository.
+## Definition of done (every task)
+`fvm flutter analyze` clean · relevant `fvm flutter test` pass · `uv run pytest` pass · existing Icarus features
+still work in a running build · SPEC/THIRD_PARTY/MODIFIED_FILES updated if affected · a short note of what was
+measured (metrics) and what is still approximate.
