@@ -75,3 +75,11 @@ def test_asr_scores_and_false_corrections():
 def test_round_missing_from_detection_counts_every_word_as_an_error():
     s = E.score_asr([], [], [{"number": 5, "text": "rotate B"}], []).summary()
     assert s["wer"] == 1.0
+
+
+def test_no_truth_is_an_error_not_an_empty_report(tmp_path, capsys):
+    (tmp_path / "m").mkdir()
+    (tmp_path / "m" / "match.json").write_text('{"vod": "v.mp4", "map": "haven"}', encoding="utf-8")
+    for kind, truth_file in (("rounds", "rounds.json"), ("asr", "transcript.json")):
+        assert E.main([kind, "--set", str(tmp_path)]) == 1
+        assert f"truth/{truth_file}" in capsys.readouterr().err

@@ -236,9 +236,11 @@ def main(argv: list[str] | None = None) -> int:
             terms = term_list(V.load(), match["map"])
             report[d.name] = score_asr(segs, a["rounds"], truth, terms).summary()
             score_asr(segs, a["rounds"], truth, terms, total)
-        report["all"] = total.summary()
+        if report:
+            report["all"] = total.summary()
     if not report:
-        print(f"no matches with truth/{args.kind}.json under {args.set}", file=sys.stderr)
+        truth_file = "rounds.json" if args.kind == "rounds" else "transcript.json"
+        print(f"no matches with truth/{truth_file} under {args.set}", file=sys.stderr)
         return 1
     print(json.dumps(report, indent=1))
     return 0
