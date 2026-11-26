@@ -1,0 +1,21 @@
+[
+  {"wait": 10},
+  {"tapIcon": "x", "optional": true},
+  {"resize": [1600, 900]},
+  {"newLocal": "haven", "name": "Pango regression {run}"},
+  {"wait": 4},
+  {"tapText": "Pango regression {run}"},
+  {"wait": 6},
+  {"tapIcon": "x", "optional": true},
+  {"addAgent": "a1-{run}", "agent": "jett", "at": [700, 420]},
+  {"addAgent": "a2-{run}", "agent": "sova", "at": [820, 480]},
+  {"wait": 2},
+  {"expectAgents": 2},
+  {"shot": "{out}/1-editor.png"},
+  {"exportIca": "{out}/regression.ica"},
+  {"waitFile": "{out}/regression.ica", "seconds": 20},
+  {"importIca": "{out}/regression.ica"},
+  {"wait": 4},
+  {"shot": "{out}/2-after-import.png"},
+  {"exit": 1}
+]
