@@ -13,9 +13,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# ASR on NVIDIA GPU (CTranslate2 wheels bundle CUDA libs via pip nvidia-* packages when used with WhisperX/torch;
-# see SPEC.md section 2 for driver requirements).
-asr = ["faster-whisper>=1.2"]
+# ASR on NVIDIA GPU. CTranslate2 needs cuBLAS 12 and cuDNN 9 at runtime; on Windows and Linux they come from the
+# NVIDIA pip wheels (redistributable EULA, see docs/pango/THIRD_PARTY.md). asr.py registers their DLL dirs.
+asr = [
+  "faster-whisper>=1.2",
+  "nvidia-cublas-cu12>=12.4; sys_platform != 'darwin'",
+  "nvidia-cudnn-cu12>=9.1,<10; sys_platform != 'darwin'",
+]
 # Word alignment + diarization (needs a Hugging Face token once to download the gated pyannote model).
 align = ["whisperx>=3.8"]
 # Vocal separation for mixed game+voice audio. Weights are research-only: personal/dev use only, never ship.

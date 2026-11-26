@@ -1,6 +1,6 @@
 """Regenerate vocab/valorant.yaml from valorant-api.com (dev-time only; the app never calls the network).
 
-Preserves the hand-maintained `slang:` and `aliases:` sections of an existing file.
+Preserves every hand-maintained section of an existing file (`aliases:`, `homophones:`, `slang:`, ...).
 Usage: uv run python tools/build_vocab.py
 """
 
@@ -52,6 +52,7 @@ def main() -> None:
         },
         "aliases": old.get("aliases", {}),
         "slang": old.get("slang", []),
+        **{k: v for k, v in old.items() if k not in ("generated", "aliases", "slang")},
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
