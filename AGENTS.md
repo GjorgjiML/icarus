@@ -41,6 +41,7 @@ native/replay/           Rust .vrf decoder over FFI (vrfkit); built by windows/C
 native/height/           C++ height/visibility module.
 assets/maps, assets/agents  Map SVGs, height models, agent art (reuse for icons/templates).
 sidecar/                 NEW: Python 3.12 analysis engine (uv). NDJSON over stdio. See sidecar/README.md.
+sidecar/train/           Local minimap training (CUDA torch). Torch never ships in the sidecar.
 sidecar/vocab/valorant.yaml  VALORANT vocabulary (generated + hand-kept slang/aliases).
 test/pango/              NEW: Dart tests for Pango.
 docs/adr/                Upstream ADRs (read 0004 ffmpeg, 0006 replay decoder). Add Pango ADRs as docs/adr/pango-NNNN-*.md.

@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 license = { text = "Apache-2.0" }
 dependencies = [
   "numpy>=2.0",
+  "onnxruntime>=1.20",
   "opencv-python>=4.10",
   "pydantic>=2.8",
   "pyyaml>=6.0",

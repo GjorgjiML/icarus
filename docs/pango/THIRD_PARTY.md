@@ -9,6 +9,7 @@ inside a packaged Pango build; nothing is packaged yet (M1 runs from source).
 |---|---|---|---|---|---|
 | OpenCV (opencv-python) | 5.1.0.95 | HUD digit matching | Apache-2.0 | yes | The wheel bundles FFmpeg (LGPL) and Qt (LGPL); switch to `opencv-python-headless` before packaging. |
 | numpy | 2.5.5 | arrays | BSD-3-Clause | yes | |
+| onnxruntime | 1.32.0 | minimap detector, and Silero VAD inside faster-whisper | MIT | yes | Direct dependency as of M2a. CPU execution is the default. A CUDA provider was not installed. |
 | pydantic | 2.14.4 | `analysis.json` models | MIT | yes | |
 | PyYAML | 6.0.4 | vocab file | MIT | yes | |
 | rapidfuzz | 3.14.6 | vocab correction, eval WER | MIT | yes | |
@@ -29,7 +30,16 @@ inside a packaged Pango build; nothing is packaged yet (M1 runs from source).
 | pyannote speaker-diarization-community-1 (optional, not used in M1) | | diarization | CC-BY-4.0, gated | user downloads with own HF token | |
 | Demucs (optional, not used in M1) | | vocal separation | MIT code, research-only weights | **no** (dev/personal only) | https://github.com/adefossez/demucs |
 | ffmpeg / ffprobe | n8.1.3 (dev) | decode, crop, audio extract | LGPL build required for shipping (ADR 0004) | per ADR 0004 | Run as subprocesses. |
-| valorant-api.com data | | vocab generation (dev-time) | community API, not Riot-affiliated | generated YAML only | |
+| valorant-api.com data | | vocab generation and the minimap art/icons used to train (dev-time) | community API, not Riot-affiliated | generated YAML only. Icons and map art stay in `%LOCALAPPDATA%\IcarusPango\assets_cache` and are not committed | |
+
+## Training only (`sidecar/train`, not shipped)
+
+| Component | Version | Used for | Licence | Ships? | Notes |
+|---|---|---|---|---|---|
+| PyTorch | 2.11.0+cu128 | train the minimap CenterNet | BSD-3-Clause | no | CUDA 12.8 wheel from the PyTorch index. The sidecar runs ONNX Runtime and does not import torch. |
+| ONNX | 1.23.2 | export the trained network | Apache-2.0 | no | |
+
+YOLOX-tiny was not installed. The PyPI package pins `onnxruntime==1.8.0`, which has no Python 3.12 wheel. RF-DETR was not installed. Its package replaces this torch build with torch 2.15 and pulls Hugging Face, which is the download path the training rule avoids. CenterNet is the detector.
 
 ## App (Dart / Flutter)
 

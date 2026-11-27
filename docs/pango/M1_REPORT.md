@@ -161,14 +161,6 @@ would have broken. Requests are UTF-8 now.
   Pango data, but it is a network request the app makes on start.
 - **opencv-python** should become `opencv-python-headless` before packaging (noted in `THIRD_PARTY.md`).
 
-## Waiting on you: the truth pass
+## Truth pass dropped
 
-The drafts and frame strips are in `sidecar/samples/{haven,sunset}/truth/`.
-
-1. Check `rounds.draft.json` against the strips in `truth/strips/` and fix any start, buy end or end time that's off.
-   Save it as `rounds.json`.
-2. Listen to the rounds in `transcript.draft.json`, fix the text by ear, and save it as `transcript.json`.
-3. Run `uv run python -m pango_sidecar.eval rounds --set samples` and `... eval asr --set samples` from `sidecar/`,
-   and put the numbers in this report.
-
-Until then, comparing the drafts with the detector would only measure the detector against itself.
+The M2 amendment dropped the hand-corrected truth pass. `sidecar/samples/{haven,sunset}/truth/` stays as tool output and is not ground truth. Round and transcript numbers are proxy checks. Do not correct `rounds.json` or `transcript.json` by hand.
