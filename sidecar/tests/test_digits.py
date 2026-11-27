@@ -97,6 +97,17 @@ def test_layout_scales_from_720p():
     assert wide.top_bar.x == round(3440 / 2 + (hud_layout.REF_ROIS["top_bar"][0] - 640) * 2)
 
 
+def test_minimap_is_left_anchored_and_roster_is_centred():
+    lay = layout_for(1920, 1080, NO_OVERRIDES)
+    assert lay.minimap == hud_layout.Rect(12, 24, 480, 480)
+    wide = layout_for(3440, 1440, NO_OVERRIDES)
+    assert (wide.minimap.x, wide.minimap.w) == (16, 640)  # stays at the left edge on 21:9
+    assert len(lay.roster) == 10
+    centres = [r.x + r.w / 2 for r in layout_for(1280, 720, NO_OVERRIDES).roster]
+    assert all(abs((640 - a) - (b - 640)) <= 2 for a, b in zip(centres[:5], reversed(centres[5:])))  # px rounding
+    assert wide.roster[0].x == round(3440 / 2 + (hud_layout.ROSTER_X[0] - 13 - 640) * 2)
+
+
 def test_roi_override_file(tmp_path: Path):
     f = tmp_path / "roi_overrides.json"
     f.write_text('{"1280x720": {"top_bar": [520, 14, 248, 36]}}', encoding="utf-8")

@@ -1,13 +1,14 @@
-"""Stage 2: HUD regions of interest for the top bar (ally score, round timer, enemy score).
+"""Stage 2: HUD regions of interest: the top bar (ally score, round timer, enemy score), the roster portraits beside
+it, and the minimap.
 
-Measured on the M1 golden VODs (player POV, 1280x720, default HUD scale; see docs/pango/M1_REPORT.md). Values are
-pixels in a 1280x720 reference frame. VALORANT scales its HUD with the frame height and centres the top bar, so a
-frame of any size maps x as `W/2 + (x - 640) * H/720` and y as `y * H/720`. 1080p and 1440p follow from that
-but are untested until a golden clip exists.
+Measured on the golden VODs (1280x720 and 1920x1080, default HUD scale; see docs/pango/M1_REPORT.md and
+docs/pango/M2_GLYPHS.md). Values are pixels in a 1280x720 reference frame. VALORANT scales its HUD with the frame
+height. The top bar and roster are centred, so x maps as `W/2 + (x - 640) * H/720`; the minimap is anchored to the
+left edge, so its x maps as `x * H/720`. y is `y * H/720` for both.
 
 A manual override per resolution lives in `%LOCALAPPDATA%/IcarusPango/roi_overrides.json`:
-`{"1920x1080": {"top_bar": [x, y, w, h], "ally_score": [...], "timer": [...], "enemy_score": [...]}}`, all in
-that frame's absolute pixels. Any region left out keeps its measured value.
+`{"1920x1080": {"top_bar": [x, y, w, h], "ally_score": [...], "timer": [...], "enemy_score": [...],
+"minimap": [...]}}`, all in that frame's absolute pixels. Any region left out keeps its measured value.
 """
 
 from __future__ import annotations
@@ -26,7 +27,15 @@ REF_ROIS: dict[str, tuple[float, float, float, float]] = {
     "ally_score": (528, 22, 42, 22),
     "timer": (610, 17, 60, 28),
     "enemy_score": (710, 22, 46, 22),
+    # Square around the minimap circle; holds the map art of every map (Haven art 39..268 x 42..297, Sunset
+    # 32..303 x 38..324, measured by tools/census_minimap.py).
+    "minimap": (8, 16, 320, 320),
 }
+LEFT_ANCHORED = {"minimap"}
+# Roster portraits in the top bar: 5 allies left of the scores, 5 enemies right, mirrored about x = 640.
+ROSTER_X = (312.0, 355.5, 399.0, 442.5, 486.0, 795.0, 838.5, 882.0, 925.5, 969.0)
+ROSTER_Y = 30.0
+ROSTER_SIZE = 26
 # Digit centres and sizes in the reference frame. The timer is a fixed-width "M:SS"; scores are centred on
 # their slot whether they have one digit or two.
 TIMER_SLOT_X = (625.0, 641.5, 654.0)
@@ -59,6 +68,8 @@ class HudLayout:
     timer: Rect
     enemy_score: Rect
     source: str  # "measured" | "override"
+    minimap: Rect = Rect(0, 0, 0, 0)  # absolute
+    roster: tuple[Rect, ...] = ()  # absolute, allies 0-4 then enemies 5-9, each left to right
 
     def x(self, ref_x: float) -> float:
         """Reference x to a position inside the top-bar crop. Digit slots move with an overridden top bar."""
@@ -76,14 +87,17 @@ def overrides_path() -> Path:
     return Path(base) / "IcarusPango" / "roi_overrides.json"
 
 
-def _scaled(roi: tuple[float, float, float, float], width: int, height: int) -> Rect:
+def _scaled(roi: tuple[float, float, float, float], width: int, height: int, left: bool = False) -> Rect:
     s = height / REF_H
     x, y, w, h = roi
-    return Rect(round(width / 2 + (x - REF_W / 2) * s), round(y * s), round(w * s), round(h * s))
+    ax = x * s if left else width / 2 + (x - REF_W / 2) * s
+    return Rect(round(ax), round(y * s), round(w * s), round(h * s))
 
 
 def layout_for(width: int, height: int, overrides_file: Path | None = None) -> HudLayout:
-    rects = {name: _scaled(roi, width, height) for name, roi in REF_ROIS.items()}
+    rects = {name: _scaled(roi, width, height, name in LEFT_ANCHORED) for name, roi in REF_ROIS.items()}
+    half = ROSTER_SIZE / 2
+    roster = tuple(_scaled((x - half, ROSTER_Y - half, ROSTER_SIZE, ROSTER_SIZE), width, height) for x in ROSTER_X)
     source = "measured"
     path = overrides_file or overrides_path()
     if path.is_file():
@@ -99,4 +113,6 @@ def layout_for(width: int, height: int, overrides_file: Path | None = None) -> H
         timer=rects["timer"].shifted(top.x, top.y),
         enemy_score=rects["enemy_score"].shifted(top.x, top.y),
         source=source,
+        minimap=rects["minimap"],
+        roster=roster,
     )
