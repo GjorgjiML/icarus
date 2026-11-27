@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from pango_sidecar.pipeline import asr, ingest, run
+from pango_sidecar.pipeline import asr, frames, ingest, run
 from pango_sidecar.pipeline import rounds as R
 from pango_sidecar.protocol import Cancelled, Channel, Context, SidecarError
 
@@ -56,10 +56,12 @@ def game(tmp_path: Path, monkeypatch):
             "height": 720, "audioTracks": [{"index": 0, "codec": "aac", "channels": 2}]}
     scans = []
 
-    def fake_scan(path, layout, duration_ms, ctx=None, on_progress=None):
+    def fake_scan(path, layout, duration_ms, ctx=None, on_progress=None, report=None):
         scans.append(path)
         if on_progress:
             on_progress(0.5, vod.obs[:10])
+        if report is not None:
+            report.last_ms = duration_ms
         return vod.obs
 
     def fake_extract(vod_path, track, out_wav, ctx=None):
@@ -74,6 +76,9 @@ def game(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(ingest, "probe", lambda path: info)
     monkeypatch.setattr(ingest, "extract_audio", fake_extract)
     monkeypatch.setattr(R, "scan", fake_scan)
+    monkeypatch.setattr(frames, "content_rect", lambda *a, **k: None)
+    monkeypatch.setattr(run.comms, "run", lambda *a, **k: {
+        "promptVersion": "comms-2", "status": "queued", "reason": "no-model", "rounds": []})
     monkeypatch.setattr(asr, "load_model", lambda preset_name, ctx=None, allow_download=False, root=None: (
         models[-1], asr.PRESETS["accurate"], []))
     return SimpleNamespace(info=info, scans=scans, models=models, root=tmp_path / "analyses", vod=vod)
@@ -99,7 +104,8 @@ def test_analyze_streams_rounds_and_segments_and_writes_the_file(game):
     stages = [e["stage"] for e in rec.events("progress")]
     assert stages[0] == "ingest" and "rounds" in stages and "asr" in stages and stages[-1] == "export"
     doc = json.loads(Path(result["path"]).read_text(encoding="utf-8"))
-    assert doc["schemaVersion"] == 1 and doc["map"] == "haven" and doc["positions"] is None
+    assert doc["schemaVersion"] == 2 and doc["map"] == "haven" and doc["positions"] is None
+    assert doc["comms"]["status"] == "queued" and result["comms"] == "queued"
     assert doc["transcript"]["asrModel"] == "large-v3" and doc["transcript"]["audioTrack"] == 0
     assert doc["transcript"]["separation"] == "none"
     assert Path(result["path"]).parent.name == "ab" * 32

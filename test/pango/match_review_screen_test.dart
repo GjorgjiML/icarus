@@ -1,5 +1,6 @@
 // Icarus Pango addition — Apache-2.0
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:icarus/pango/match_review/match_review_screen.dart';
 import 'package:icarus/pango/match_review/match_review_session.dart';
 import 'package:icarus/pango/model/analysis.dart';
 import 'package:icarus/pango/pango_strings.dart';
+import 'package:icarus/pango/sidecar/sidecar_client.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'analysis_test.dart' show fixturePath;
@@ -177,10 +179,34 @@ void main() {
     expect(find.byType(RunBanner), findsNothing);
   });
 
+  testWidgets('the playback copy takes over at the same moment and play state',
+      (tester) async {
+    final copy = Completer<String?>();
+    await pumpScreen(tester, _CopySession(copy.future));
+    expect(player.opened, 'v.mp4');
+    player.advanceTo(42000);
+    player.isPlaying = true;
+    copy.complete('C:/cache/proxy.mp4');
+    await tester.pump();
+    await tester.pump();
+    expect(player.opened, 'C:/cache/proxy.mp4');
+    expect(player.seeks.last, 42000);
+    expect(player.playing.value, isTrue);
+  });
+
   testWidgets('closing the screen releases the player', (tester) async {
     await pumpScreen(
         tester, MatchReviewSession.fromAnalysis('v.mp4', fixtureAnalysis()));
     await tester.pumpWidget(const SizedBox());
     expect(player.disposed, isTrue);
   });
+}
+
+class _CopySession extends MatchReviewSession {
+  _CopySession(this._copy) : super.fromAnalysis('v.mp4', fixtureAnalysis());
+
+  final Future<String?> _copy;
+
+  @override
+  Future<String?> playbackCopy({String? root, SidecarClient? client}) => _copy;
 }

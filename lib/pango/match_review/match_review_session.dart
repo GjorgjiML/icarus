@@ -10,8 +10,21 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:icarus/pango/model/analysis.dart';
+import 'package:icarus/pango/model/vod_id.dart';
 import 'package:icarus/pango/pango_strings.dart';
 import 'package:icarus/pango/sidecar/sidecar_client.dart';
+import 'package:path/path.dart' as p;
+
+/// File name of the smooth playback copy inside a VOD's analysis dir.
+const playbackCopyName = 'proxy.mp4';
+
+/// The playback copy made for [vodPath] earlier, if it is still there.
+Future<String?> existingPlaybackCopy(String vodPath, {String? root}) async {
+  final file = File(p.join(
+      analysisDirFor(await computeVodId(vodPath), root: root),
+      playbackCopyName));
+  return await file.exists() && await file.length() > 0 ? file.path : null;
+}
 
 /// The sidecar's progress stages, in the order a run goes through them.
 const analysisStages = [
@@ -21,6 +34,7 @@ const analysisStages = [
   'audio',
   'model',
   'asr',
+  'comms',
   'export'
 ];
 
@@ -31,6 +45,7 @@ String stageLabel(String stage) => switch (stage) {
       'audio' => PangoStrings.stageAudio,
       'model' => PangoStrings.stageModel,
       'asr' => PangoStrings.stageAsr,
+      'comms' => PangoStrings.stageComms,
       'export' => PangoStrings.stageExport,
       _ => stage,
     };
@@ -65,11 +80,13 @@ class AnalyzeRequest {
 class MatchReviewSession extends ChangeNotifier {
   MatchReviewSession.fromAnalysis(this.vodPath, Analysis analysis)
       : map = analysis.map,
-        durationMs = analysis.vod.durationMs {
+        durationMs = analysis.vod.durationMs,
+        playbackCopyReason = null {
     _apply(analysis);
   }
 
-  MatchReviewSession.pending(AnalyzeRequest request, {required this.durationMs})
+  MatchReviewSession.pending(AnalyzeRequest request,
+      {required this.durationMs, this.playbackCopyReason})
       : vodPath = request.vodPath,
         map = request.map,
         _request = request;
@@ -78,6 +95,10 @@ class MatchReviewSession extends ChangeNotifier {
   final String map;
   final int durationMs;
   AnalyzeRequest? _request;
+
+  /// Why the probe suggested a smooth playback copy, or null when the
+  /// original should play well.
+  final String? playbackCopyReason;
 
   List<AnalysisRound> rounds = [];
   List<AnalysisPlayer> players = const [];
@@ -89,6 +110,9 @@ class MatchReviewSession extends ChangeNotifier {
   /// Every line so far, sorted by start.
   List<TranscriptSegment> segments = [];
   List<String> warnings = [];
+
+  /// Scores for the rounds, filled as the comms stage reports them.
+  Comms? comms;
 
   /// Whether the run that made this session transcribed comms at all.
   bool hasTranscript = false;
@@ -117,6 +141,14 @@ class MatchReviewSession extends ChangeNotifier {
         for (final s in segments)
           if (s.round == index) s
       ];
+
+  /// The comms grade for round [index], once that round has been scored.
+  CommsRound? commsFor(int index) {
+    for (final round in comms?.rounds ?? const <CommsRound>[]) {
+      if (round.round == index) return round;
+    }
+    return null;
+  }
 
   /// Runs `analyze`, updating as events arrive. Completes when the run ends,
   /// however it ends; [failure] says if it went wrong.
@@ -149,6 +181,8 @@ class MatchReviewSession extends ChangeNotifier {
               if (s.round != round) s,
             ...lines,
           ]..sort((a, b) => a.vodStartMs.compareTo(b.vodStartMs));
+        case SidecarComms(:final round):
+          _takeCommsRound(round);
         case SidecarResult(:final result):
           final path = result['path'] as String?;
           if (path != null) {
@@ -170,6 +204,46 @@ class MatchReviewSession extends ChangeNotifier {
     _requestId = null;
   }
 
+  /// Scores comms for an analysis already on disk. Rounds arrive one by one.
+  /// A missing model comes back as status "queued" and runs later on its own.
+  Future<void> scoreComms(SidecarClient client) async {
+    final id = vodId;
+    if (id == null || running || _disposed) return;
+    _client = client;
+    running = true;
+    failure = null;
+    progress = null;
+    _notify();
+    final req = client.request('analyze_comms', {'vodId': id});
+    _requestId = req.id;
+    await for (final event in req.events) {
+      if (_disposed) continue;
+      switch (event) {
+        case SidecarProgress():
+          progress = event;
+        case SidecarComms(:final round):
+          _takeCommsRound(round);
+        case SidecarResult(:final result):
+          final path = result['path'] as String?;
+          if (path != null) {
+            try {
+              comms = Analysis.parse(await File(path).readAsString()).comms;
+            } catch (_) {
+              // The rounds that streamed in stay on screen.
+            }
+          }
+          running = false;
+        case SidecarFailure():
+          failure = event;
+          running = false;
+        case SidecarRound() || SidecarSegments():
+          break;
+      }
+      _notify();
+    }
+    _requestId = null;
+  }
+
   /// Retries a failed run; stages that finished are reused from the cache.
   Future<void> retry() async {
     final client = _client;
@@ -182,6 +256,30 @@ class MatchReviewSession extends ChangeNotifier {
     if (id != null) await _client?.cancel(id);
   }
 
+  /// The smooth playback copy: the cached one if it was made before,
+  /// otherwise one the sidecar makes now when the probe asked for it. Null
+  /// when the original is the one to play. Never throws: a failed copy
+  /// leaves the original playing.
+  Future<String?> playbackCopy({String? root, SidecarClient? client}) async {
+    try {
+      final existing = await existingPlaybackCopy(vodPath, root: root);
+      if (existing != null) return existing;
+      client ??= _client;
+      if (playbackCopyReason == null || client == null || _disposed) {
+        return null;
+      }
+      final result = await client.call('make_proxy', {
+        'path': vodPath,
+        if (root != null) 'cacheDir': root,
+      });
+      return result['path'] as String?;
+    } on SidecarFailure {
+      return null;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
   void _apply(Analysis analysis) {
     vodId = analysis.vod.id;
     players = analysis.players;
@@ -190,11 +288,32 @@ class MatchReviewSession extends ChangeNotifier {
       ..sort((a, b) => a.vodStartMs.compareTo(b.vodStartMs));
     segments = [...analysis.segments]
       ..sort((a, b) => a.vodStartMs.compareTo(b.vodStartMs));
-    warnings = analysis.quality?.warnings ?? const [];
+    warnings = [
+      ...analysis.quality?.warnings ?? const [],
+      ...analysis.comms?.warnings ?? const [],
+    ];
+    comms = analysis.comms;
     hasTranscript = analysis.transcript != null;
     if (hasTranscript) {
       transcribedRounds.addAll([for (final r in rounds) r.index]);
     }
+  }
+
+  void _takeCommsRound(CommsRound round) {
+    final existing = comms;
+    comms = Comms(
+      status: existing?.status ?? 'partial',
+      promptVersion: existing?.promptVersion ?? '',
+      reason: existing?.reason,
+      family: existing?.family,
+      rounds: [
+        for (final scored in existing?.rounds ?? const <CommsRound>[])
+          if (scored.round != round.round) scored,
+        round,
+      ]..sort((a, b) => a.round.compareTo(b.round)),
+      match: existing?.match,
+      warnings: existing?.warnings ?? const [],
+    );
   }
 
   void _notify() {

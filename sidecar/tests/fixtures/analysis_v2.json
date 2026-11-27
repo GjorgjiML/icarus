@@ -1,0 +1,96 @@
+{
+ "schemaVersion": 2,
+ "pipeline": {"sidecarVersion": "0.1.0", "models": {"asr": "large-v3", "detector": null}, "createdAt": "2026-11-27T19:00:00Z"},
+ "vod": {
+  "path": "D:/vods/scrim.mp4",
+  "id": "sha256:a68e8c085f4d896a5c301c48bf452eb0ac578781a02eb44b6ea9a11e39a79182",
+  "durationMs": 2617000, "fps": 60.0, "width": 1280, "height": 720,
+  "audioTracks": [{"index": 0, "codec": "aac", "channels": 2}]
+ },
+ "map": "haven",
+ "players": [],
+ "rounds": [
+  {"index": 0, "number": 1, "half": 1, "side": "attack", "sideSource": "user",
+   "vodStartMs": 53500, "vodBuyEndMs": 97500, "vodEndMs": 151500,
+   "scoreBefore": {"ally": 0, "enemy": 0}, "winner": "enemy", "economy": [], "source": "cv", "confidence": 1.0},
+  {"index": 1, "number": 2, "half": 1, "side": "attack", "sideSource": "user",
+   "vodStartMs": 159000, "vodBuyEndMs": 188500, "vodEndMs": 302500,
+   "scoreBefore": {"ally": 0, "enemy": 1}, "winner": "ally", "economy": [], "source": "cv", "confidence": 0.6},
+  {"index": 2, "number": 3, "half": 1, "vodStartMs": 309500, "vodEndMs": 398000,
+   "scoreBefore": {"ally": 1, "enemy": 1}, "economy": [], "source": "cv", "confidence": 0.8}
+ ],
+ "events": [],
+ "positions": null,
+ "transcript": {
+  "language": "en", "asrModel": "large-v3", "vocabVersion": "2026-11-26", "audioTrack": 0, "separation": "none",
+  "segments": [
+   {"id": "r0s0", "round": 0, "vodStartMs": 61900, "vodEndMs": 64100, "speaker": "Speaker 1",
+    "text": "End goal might be B to A.", "rawText": "End goal might be B to A.",
+    "words": [{"w": "End", "s": 61900, "e": 62100, "p": 0.81}], "corrections": [], "confidence": 0.79, "source": "asr"},
+   {"id": "r0s1", "round": 0, "vodStartMs": 120000, "vodEndMs": 121000, "speaker": "Speaker 2",
+    "text": "they're there", "rawText": "they're there", "words": [], "corrections": [], "confidence": 0.7,
+    "source": "asr"},
+   {"id": "r1s0", "round": 1, "vodStartMs": 202700, "vodEndMs": 203400, "speaker": "Speaker 1", "text": "2 A, 2 A.",
+    "rawText": "Two A, two A.", "words": [],
+    "corrections": [{"from": "Two", "to": "2", "rule": "numbers"}, {"from": "two", "to": "2", "rule": "numbers"}],
+    "confidence": 0.66, "source": "asr"}
+  ]
+ },
+ "comms": {
+  "status": "partial",
+  "promptVersion": "comms-2",
+  "family": "qwen",
+  "model": {"id": "qwen2.5-7b-instruct-q4_k_m", "family": "qwen", "title": "Qwen2.5-7B-Instruct Q4_K_M",
+            "licence": "Apache-2.0", "file": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+            "sha256": "cb34800e598a103d76a94126d88dd4b38fc9731eb97d781eda6d27fb549544a2", "nCtx": 8192,
+            "gpuLayers": -1, "slowMode": false},
+  "key": "fixture",
+  "createdAt": "2026-11-27T19:05:00Z",
+  "rounds": [
+   {"round": 0, "status": "ok", "score": 45,
+    "subScores": {"clarity": 40, "infoTiming": 50, "callAccuracy": null, "noise": 60, "leadership": 55},
+    "issues": [{"type": "vague_call", "segment": "r0s1", "line": 2, "vodMs": 120000, "speaker": "Speaker 2",
+                "quote": "they're there", "whyBad": "No place or number.", "betterCall": "two A Long",
+                "confidence": 0.7, "source": "llm"}],
+    "goodMoments": [{"type": "good_plan", "segment": "r0s0", "line": 1, "vodMs": 61900, "speaker": "Speaker 1",
+                     "quote": "End goal might be B to A", "whyGood": "Sets a plan before the barrier drops.",
+                     "confidence": 0.79, "source": "llm"}],
+    "summary": "A plan early, then a vague enemy call.", "takeaway": "Say a place and a number with every call.",
+    "dropped": {"noQuote": 0, "quoteNotFound": 1, "outsideRound": 0, "unsupported": 0, "duplicate": 0,
+                "repeated": 0, "repointed": 0},
+    "rejected": [{"type": "late_call", "line": 9, "quote": "rotate now", "reason": "quoteNotFound"}],
+    "source": "llm", "confidence": 0.74, "attempts": 1, "seconds": 6.2, "promptTokens": 1600,
+    "completionTokens": 230, "positions": false},
+   {"round": 1, "status": "failed", "issues": [], "goodMoments": [],
+    "dropped": {"noQuote": 0, "quoteNotFound": 0, "outsideRound": 0, "unsupported": 0, "duplicate": 0,
+                "repeated": 0, "repointed": 0},
+    "source": "llm", "error": "comms_score: Input should be less than or equal to 100", "attempts": 2},
+   {"round": 2, "status": "silent", "issues": [], "goodMoments": [], "summary": "Nobody spoke this round.",
+    "dropped": {"noQuote": 0, "quoteNotFound": 0, "outsideRound": 0, "unsupported": 0, "duplicate": 0,
+                "repeated": 0, "repointed": 0},
+    "source": "llm"}
+  ],
+  "match": {
+   "averageScore": 45.0, "roundsScored": 1, "roundsFailed": 1,
+   "worstRounds": [0],
+   "issueCounts": {"vague_call": 1},
+   "speakers": [{"speaker": "Speaker 1", "talkSeconds": 2.9, "lines": 2, "issues": 0, "goodMoments": 1},
+                {"speaker": "Speaker 2", "talkSeconds": 1.0, "lines": 1, "issues": 1, "goodMoments": 0}],
+   "byResult": {"won": {"rounds": 0, "averageScore": null}, "lost": {"rounds": 1, "averageScore": 45.0}},
+   "bySide": {"attack": {"rounds": 1, "averageScore": 45.0}, "defense": {"rounds": 0, "averageScore": null}},
+   "coach": [
+    {"type": "vague_call", "count": 1,
+     "practice": "Every call gets a place and a number: 'two B main, one lit' instead of 'they're here'.",
+     "example": {"round": 0, "quote": "they're there", "betterCall": "two A Long"}},
+    {"type": "clarity", "count": 0, "practice": "Shorter, exact calls: place, number, damage.", "example": null,
+     "averageSubScore": 40.0},
+    {"type": "infoTiming", "count": 0, "practice": "Give information earlier, while it can still change the fight.",
+     "example": null, "averageSubScore": 50.0}
+   ]
+  },
+  "stats": {"roundsScored": 1, "llmSeconds": 6.2, "wallSeconds": 30.5, "loadSeconds": 4.0, "promptTokens": 1600,
+            "completionTokens": 230, "peakVramMb": 5394, "freeVramMbAtStart": 6014},
+  "warnings": ["The comms model gave no valid answer for round 2."]
+ },
+ "quality": {"roundsDetected": 3, "warnings": ["round 3: barrier drop not seen"]}
+}

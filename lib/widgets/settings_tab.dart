@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:icarus/pango/assets/pango_settings_card.dart';
+import 'package:icarus/pango/pango_strings.dart';
 import 'package:icarus/strategy/local_library_view.dart';
 import 'package:icarus/config/platform_policy.dart';
 import 'package:icarus/providers/collab/client_upgrade_required_provider.dart';
@@ -515,6 +518,14 @@ class _GlobalSettingsSections extends ConsumerWidget {
             ],
           ),
         ),
+        // Icarus Pango: Match Review downloads and comms model.
+        if (!kIsWeb) ...[
+          const SizedBox(height: 28),
+          const SettingsScopeCard(
+            title: PangoStrings.pangoSettings,
+            child: PangoSettingsSection(),
+          ),
+        ],
         const SizedBox(height: 28),
         SettingsScopeCard(
           key: sectionKeys[_SettingsSection.globalPrivacy],

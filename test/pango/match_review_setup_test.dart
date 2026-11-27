@@ -16,16 +16,15 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'fakes.dart';
 
 void main() {
-  test('every common video container is accepted, other files are not', () {
-    for (final name in [
-      'a.mp4', 'b.MKV', 'c.mov', 'd.webm', 'e.avi', 'f.m4v', 'g.flv', 'h.ts',
-      r'C:\VODs\scrim haven.Mp4',
-    ]) {
-      expect(isVodPath(name), isTrue, reason: name);
+  test('any file goes to the probe whatever its extension; folders do not', () {
+    final dir = Directory.systemTemp.createTempSync('pango-accept-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    for (final name in ['a.mp4', 'b.WMV', 'c.m2ts', 'recording', 'odd.bin']) {
+      final file = File(p.join(dir.path, name))..writeAsBytesSync([0]);
+      expect(isProbeCandidate(file.path), isTrue, reason: name);
     }
-    for (final name in ['match.vrf', 'notes.txt', 'clip.mp3', 'strategy.ica', 'noext']) {
-      expect(isVodPath(name), isFalse, reason: name);
-    }
+    expect(isProbeCandidate(dir.path), isFalse);
+    expect(isProbeCandidate(p.join(dir.path, 'missing.mp4')), isFalse);
   });
 
   testWidgets('a new VOD: probe, form, Analyze, stages, then the review',

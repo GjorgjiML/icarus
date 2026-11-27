@@ -105,10 +105,10 @@ def _responses(region: np.ndarray, templates: dict[int, np.ndarray]) -> dict[int
 class DigitReader:
     def __init__(self, layout: HudLayout, assets: Path = ASSETS):
         self.layout = layout
-        native, folder = template_set_for(layout.height, assets)
+        native, folder = template_set_for(layout.hud_height, assets)
         self.template_height = native
-        self.timer_tpl = load_templates("timer", layout.height / native, folder)
-        self.score_tpl = load_templates("score", layout.height / native, folder)
+        self.timer_tpl = load_templates("timer", layout.hud_height / native, folder)
+        self.score_tpl = load_templates("score", layout.hud_height / native, folder)
         self.search = max(1, round(SEARCH * layout.scale))
 
     def _slot(self, white: np.ndarray, ref_x: float, ref_y: float, size: tuple[int, int],

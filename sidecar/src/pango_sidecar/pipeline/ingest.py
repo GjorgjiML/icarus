@@ -27,12 +27,19 @@ SAMPLE_RATE = 16000
 
 
 def ffmpeg_bin(name: str) -> str:
-    folder = os.environ.get(FFMPEG_DIR_ENV)
-    if folder:
-        candidate = Path(folder) / (name + (".exe" if os.name == "nt" else ""))
-        if candidate.is_file():
-            return str(candidate)
+    """`PANGO_FFMPEG_DIR`, then the LGPL build the asset manager installed, then PATH."""
+    exe = name + (".exe" if os.name == "nt" else "")
+    for folder in (os.environ.get(FFMPEG_DIR_ENV), _managed_ffmpeg_dir()):
+        if folder and (Path(folder) / exe).is_file():
+            return str(Path(folder) / exe)
     return shutil.which(name) or name
+
+
+def _managed_ffmpeg_dir() -> str | None:
+    from .. import settings
+
+    folder = settings.storage_root() / "tools" / "ffmpeg"
+    return str(folder) if (folder / ".verified").is_file() else None
 
 
 def ffmpeg_available() -> bool:
@@ -108,6 +115,12 @@ def probe(path: str) -> dict[str, Any]:
         check=False, capture_output=True, text=True, stdin=subprocess.DEVNULL,
     )
     if out.returncode != 0:
+        if "moov atom not found" in out.stderr and _starts_like_mp4(p):
+            raise SidecarError(
+                "VOD_TRUNCATED", out.stderr.strip()[-500:],
+                "This MP4 was cut off before it was finished, so it has no index and can't be read. That happens "
+                "when a recording crashes. Recording to MKV keeps a crashed recording readable.",
+            )
         raise SidecarError("VOD_UNREADABLE", out.stderr.strip()[-500:], "This file couldn't be read as a video.")
     info = json.loads(out.stdout)
     video = next((s for s in info["streams"] if s.get("codec_type") == "video"), None)
@@ -118,10 +131,12 @@ def probe(path: str) -> dict[str, Any]:
     if video.get("avg_frame_rate", "0/0") != "0/0":
         num, den = video["avg_frame_rate"].split("/")
         fps = float(num) / float(den) if float(den) else None
+    duration_s = float(info["format"].get("duration") or 0) or _last_packet_s(p)
     return {
         "path": str(p),
         "id": vod_id(p),
-        "durationMs": int(float(info["format"].get("duration", 0)) * 1000),
+        "durationMs": int(duration_s * 1000),
+        "container": info["format"].get("format_name"),
         "width": video.get("width"),
         "height": video.get("height"),
         "fps": fps,
@@ -132,6 +147,22 @@ def probe(path: str) -> dict[str, Any]:
             for i, s in enumerate(audio)
         ],
     }
+
+
+def _starts_like_mp4(path: Path) -> bool:
+    with open(path, "rb") as f:
+        return f.read(12)[4:8] == b"ftyp"
+
+
+def _last_packet_s(path: Path) -> float:
+    """End of the last video packet, for files whose header has no duration (a recording that never finished)."""
+    out = subprocess.run(
+        [ffmpeg_bin("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time",
+         "-of", "csv=p=0", str(path)],
+        check=False, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+    )
+    times = [float(t) for t in out.stdout.split() if t.replace(".", "", 1).isdigit()]
+    return max(times, default=0.0)
 
 
 def run_ffmpeg(args: list[str], ctx: Context | None = None) -> None:

@@ -20,6 +20,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce_flutter/adapters.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:icarus/pango/assets/assets_controller.dart';
 import 'package:icarus/services/deep_link_registrar.dart';
 import 'package:icarus/services/desktop_runtime.dart';
 
@@ -426,6 +427,13 @@ Future<void> main(List<String> args) async {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _watchStrategyForDebugBreadcrumbs(),
       );
+      // Icarus Pango: check the model downloads, and resume them when the
+      // user has said yes.
+      if (!kIsWeb && !driveBuild) {
+        unawaited(appProviderContainer
+            .read(assetsControllerProvider.notifier)
+            .startOnLaunch());
+      }
       if (ActionProvider.editFollower case final follower?) {
         WidgetsBinding.instance.addPostFrameCallback((_) => follower.attach());
       }

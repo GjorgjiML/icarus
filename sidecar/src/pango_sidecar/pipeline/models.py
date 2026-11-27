@@ -3,6 +3,8 @@
 
 Unknown keys are kept (`extra="allow"`) so a newer sidecar's additive fields survive a round trip. Optional fields
 that are None are left out of the file, except `positions`, which M1 writes as an explicit null.
+
+Version 2 adds the optional `comms` object (M3). Version 1 files still load: they simply have no `comms`.
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class _Model(BaseModel):
@@ -108,6 +110,48 @@ class Quality(_Model):
     warnings: list[str] = []
 
 
+class CommsItem(_Model):
+    """An issue (whyBad, betterCall) or a good moment (whyGood). Time and speaker come from the quoted line."""
+
+    type: str
+    segment: str
+    line: int
+    vodMs: int
+    speaker: str | None = None
+    quote: str
+    whyBad: str | None = None
+    betterCall: str | None = None
+    whyGood: str | None = None
+    confidence: float = Field(ge=0, le=1)
+    source: Literal["llm"] = "llm"
+
+
+class CommsRound(_Model):
+    round: int
+    status: Literal["ok", "silent", "failed"]
+    score: int | None = Field(default=None, ge=0, le=100)
+    subScores: dict[str, int | None] | None = None
+    issues: list[CommsItem] = []
+    goodMoments: list[CommsItem] = []
+    summary: str | None = None
+    takeaway: str | None = None
+    dropped: dict[str, int] = {}
+    source: Literal["llm"] = "llm"
+    confidence: float | None = Field(default=None, ge=0, le=1)
+
+
+class Comms(_Model):
+    status: Literal["ok", "partial", "failed", "queued", "skipped"]
+    promptVersion: str
+    reason: str | None = None
+    family: str | None = None
+    model: dict[str, Any] | None = None
+    rounds: list[CommsRound] = []
+    match: dict[str, Any] | None = None
+    stats: dict[str, Any] | None = None
+    warnings: list[str] = []
+
+
 class Analysis(_Model):
     schemaVersion: int = SCHEMA_VERSION
     pipeline: Pipeline
@@ -120,6 +164,7 @@ class Analysis(_Model):
     events: list[dict[str, Any]] = []
     positions: dict[str, Any] | None = None
     transcript: Transcript | None = None
+    comms: Comms | None = None
     quality: Quality
 
     def to_json(self) -> dict[str, Any]:

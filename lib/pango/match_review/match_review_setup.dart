@@ -7,6 +7,7 @@
 // the comms keep arriving there.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
@@ -14,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icarus/const/maps.dart';
 import 'package:icarus/const/settings.dart';
+import 'package:icarus/pango/assets/downloads_pill.dart';
 import 'package:icarus/pango/match_review/match_review_screen.dart';
 import 'package:icarus/pango/match_review/match_review_session.dart';
 import 'package:icarus/pango/match_review/vod_player.dart';
@@ -29,13 +31,11 @@ import 'package:icarus/widgets/window_chrome.dart';
 import 'package:path/path.dart' as p;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-const vodExtensions = ['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v', 'flv', 'ts'];
-
-/// Codecs the player decodes smoothly on a typical PC; others still analyse, but may play unevenly.
-const smoothVodCodecs = {'h264', 'hevc', 'vp9', 'vp8', 'av1', 'mpeg4'};
-
-bool isVodPath(String path) =>
-    vodExtensions.contains(p.extension(path).replaceFirst('.', '').toLowerCase());
+/// Files dropped or picked go to ffprobe, which decides from the content
+/// whether they hold video; the extension is never checked. Folders are
+/// skipped.
+bool isProbeCandidate(String path) =>
+    FileSystemEntity.typeSync(path) == FileSystemEntityType.file;
 
 /// The resolutions round detection was tuned and tested on.
 const testedVodHeights = {720, 1080};
@@ -98,10 +98,7 @@ class _MatchReviewSetupState extends ConsumerState<MatchReviewSetup> {
   SidecarClient get _client => ref.read(sidecarClientProvider);
 
   Future<void> _choose() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: vodExtensions,
-    );
+    final result = await FilePicker.platform.pickFiles(type: FileType.any);
     final path = result?.files.single.path;
     if (path != null && mounted) await _load(path);
   }
@@ -165,6 +162,7 @@ class _MatchReviewSetupState extends ConsumerState<MatchReviewSetup> {
         allowDownload: true,
       ),
       durationMs: (_probe?['durationMs'] as num?)?.toInt() ?? 0,
+      playbackCopyReason: _probe?['proxyReason'] as String?,
     );
     setState(() => _session = session);
     session.addListener(_onSession);
@@ -205,7 +203,7 @@ class _MatchReviewSetupState extends ConsumerState<MatchReviewSetup> {
                 setState(() => _dragging = false);
                 final path = details.files
                     .map((f) => f.path)
-                    .where(isVodPath)
+                    .where(isProbeCandidate)
                     .firstOrNull;
                 if (path != null && _session == null) unawaited(_load(path));
               },
@@ -257,7 +255,7 @@ class _MatchReviewSetupState extends ConsumerState<MatchReviewSetup> {
     final height = (probe['height'] as num?)?.toInt();
     final width = (probe['width'] as num?)?.toInt();
     final duration = (probe['durationMs'] as num?)?.toInt() ?? 0;
-    final codec = probe['videoCodec'] as String?;
+    final copyReason = probe['proxyReason'] as String?;
     final model = _model;
     final modelPresent = model?['present'] == true;
     final cuda = model?['cuda'] != false;
@@ -285,9 +283,9 @@ class _MatchReviewSetupState extends ConsumerState<MatchReviewSetup> {
           const SizedBox(height: 12),
           _Note(PangoStrings.untestedResolution(height)),
         ],
-        if (codec != null && !smoothVodCodecs.contains(codec)) ...[
+        if (copyReason != null) ...[
           const SizedBox(height: 12),
-          _Note(PangoStrings.unevenPlayback(codec)),
+          _Note(PangoStrings.playbackCopy(copyReason)),
         ],
         if (_error != null) ...[
           const SizedBox(height: 12),
@@ -411,6 +409,8 @@ class _SetupStrip extends StatelessWidget {
               ),
               const IcarusWordmark(),
               const Expanded(child: WindowDragArea(child: SizedBox.expand())),
+              const DownloadsPill(),
+              const SizedBox(width: 8),
             ],
           ),
           Center(

@@ -90,8 +90,12 @@ class FakeVodPlayer implements VodPlayer {
 
   set isPlaying(bool value) => _playing.value = value;
 
+  /// Like media_kit's `open(play: false)`: a new file starts paused.
   @override
-  Future<void> open(String path) async => opened = path;
+  Future<void> open(String path) async {
+    opened = path;
+    _playing.value = false;
+  }
 
   @override
   Future<void> seek(int ms) async {

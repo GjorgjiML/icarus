@@ -20,7 +20,6 @@ from typing import Any
 import numpy as np
 
 from ..protocol import SidecarError
-from .ingest import analyses_root
 
 SKIP_NO_TOKEN = (
     "Speaker labels were skipped. Diarization needs a Hugging Face token and an agreement "
@@ -63,8 +62,9 @@ def local_root() -> Path:
 
 
 def models_root() -> Path:
-    env = os.environ.get("PANGO_MODELS_DIR")
-    return Path(env) if env else analyses_root().parent / "models"
+    from .asr import models_root as shared
+
+    return shared()
 
 
 def model_dir() -> Path:

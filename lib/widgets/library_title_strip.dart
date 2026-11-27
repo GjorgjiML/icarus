@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icarus/widgets/asset_svg.dart';
@@ -6,6 +7,7 @@ import 'package:icarus/config/platform_policy.dart';
 import 'package:icarus/const/form_factor.dart';
 import 'package:icarus/const/settings.dart';
 import 'package:icarus/l10n/l10n.dart';
+import 'package:icarus/pango/assets/downloads_pill.dart';
 import 'package:icarus/pango/match_review/review_match_button.dart';
 import 'package:icarus/providers/auth_provider.dart';
 import 'package:icarus/providers/library_navigation_provider.dart';
@@ -176,6 +178,11 @@ class _LibraryTitleStripState extends ConsumerState<LibraryTitleStrip> {
               child: SizedBox.expand(),
             ),
           ),
+          // Icarus Pango: model downloads.
+          if (!kIsWeb) ...[
+            const DownloadsPill(height: _controlHeight),
+            const SizedBox(width: 4),
+          ],
           const WhatsNewIcon(),
           const SizedBox(width: 4),
           if (tab == LibraryTab.replays) ...[

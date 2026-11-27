@@ -48,16 +48,21 @@ void main() {
       ..send({'id': req.id, 'event': 'progress', 'stage': 'rounds', 'pct': 0.5, 'message': 'Reading'})
       ..send({'id': req.id, 'event': 'round', 'round': roundJson})
       ..send({'id': req.id, 'event': 'segments', 'round': 0, 'segments': [segmentJson]})
+      ..send({'id': req.id, 'event': 'comms', 'round': {
+        'round': 0, 'status': 'ok', 'score': 70,
+        'issues': [], 'goodMoments': [], 'source': 'llm',
+      }})
       ..send({'id': 'other', 'event': 'progress', 'stage': 'x', 'pct': 1})
       ..send({'id': req.id, 'result': {'roundsDetected': 1}});
     await done;
-    expect(events, hasLength(4));
+    expect(events, hasLength(5));
     expect((events[0] as SidecarProgress).pct, 0.5);
     expect((events[1] as SidecarRound).round.number, 1);
     final segs = events[2] as SidecarSegments;
     expect(segs.round, 0);
     expect(segs.segments.single.corrections.single.to, '2');
-    expect((events[3] as SidecarResult).result, {'roundsDetected': 1});
+    expect((events[3] as SidecarComms).round.score, 70);
+    expect((events[4] as SidecarResult).result, {'roundsDetected': 1});
   });
 
   test('requests are sent as UTF-8, whatever the system code page', () async {

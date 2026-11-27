@@ -36,6 +36,7 @@ void main() {
     expect(fixed.corrections.single.rule, 'misheard');
     expect(a.segments.first.words.single.p, 0.81);
     expect(a.quality!.warnings, ['round 3: barrier drop not seen']);
+    expect(a.comms, isNull);
   });
 
   test('missing optional fields are fine', () {
@@ -63,12 +64,42 @@ void main() {
     expect(a.rounds, hasLength(3));
   });
 
+  test('reads the shared v2 fixture, including a failed and a silent round', () {
+    const path = 'sidecar/tests/fixtures/analysis_v2.json';
+    final json =
+        jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
+    final a = Analysis.fromJson(json);
+    expect(a.schemaVersion, 2);
+    final comms = a.comms!;
+    expect(comms.status, 'partial');
+    expect(comms.promptVersion, 'comms-2');
+    expect(comms.family, 'qwen');
+    final scored = comms.rounds[0];
+    expect(scored.score, 45);
+    expect(scored.subScores!['callAccuracy'], isNull);
+    expect(scored.issues.single.quote, "they're there");
+    expect(scored.issues.single.betterCall, 'two A Long');
+    expect(scored.goodMoments.single.type, 'good_plan');
+    expect(comms.rounds[1].status, 'failed');
+    expect(comms.rounds[1].score, isNull);
+    expect(comms.rounds[2].summary, 'Nobody spoke this round.');
+    final rollup = comms.match!;
+    expect(rollup.averageScore, 45);
+    expect(rollup.worstRounds, [0]);
+    expect(rollup.lost.rounds, 1);
+    expect(rollup.won.rounds, 0);
+    expect(rollup.attack.averageScore, 45);
+    expect(rollup.speakers.first.speaker, 'Speaker 1');
+    expect(rollup.coach.first.type, 'vague_call');
+    expect(rollup.issueCounts['vague_call'], 1);
+  });
+
   test('a newer major schema is refused with a plain message', () {
-    final json = fixture()..['schemaVersion'] = 2;
+    final json = fixture()..['schemaVersion'] = 3;
     expect(
         () => Analysis.fromJson(json),
         throwsA(isA<UnsupportedAnalysisVersion>()
-            .having((e) => e.version, 'version', 2)
+            .having((e) => e.version, 'version', 3)
             .having((e) => e.userMessage, 'userMessage', contains('newer version'))));
   });
 }

@@ -14,6 +14,7 @@ import 'package:icarus/replay/recycle_bin.dart';
 import 'package:icarus/replay/replay_agents.dart';
 import 'package:icarus/replay/replay_files.dart';
 import 'package:icarus/replay/replay_map_projection.dart';
+import 'package:icarus/pango/match_review/vod_history_strip.dart';
 import 'package:icarus/replay_view.dart';
 import 'package:icarus/services/app_error_reporter.dart';
 import 'package:icarus/widgets/context_menu_region.dart';
@@ -25,8 +26,9 @@ import 'package:icarus/widgets/strategy_tile/strategy_tile_sections.dart';
 import 'package:path/path.dart' as p;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-/// The Replays tab: every match Valorant downloaded plus the ones brought into
-/// Icarus, newest first, on the same grid as strategies.
+/// The Replays tab: analyzed videos across the top, then every match Valorant
+/// downloaded plus the ones brought into Icarus, newest first, on the same
+/// grid as strategies.
 class ReplayLibraryContent extends ConsumerWidget {
   const ReplayLibraryContent({super.key});
 
@@ -43,18 +45,25 @@ class ReplayLibraryContent extends ConsumerWidget {
             ),
           ),
           Positioned.fill(
-            child: listings.when(
-              loading: () => const SizedBox.shrink(),
-              error: (error, _) => _Message(
-                title: context.l10n.replayLibraryListFailed,
-                hint: '$error',
-              ),
-              data: (listings) => listings.isEmpty
-                  ? _Message(
-                      title: context.l10n.replayLibraryEmptyTitle,
-                      hint: context.l10n.replayLibraryEmptyHint,
-                    )
-                  : _ReplayGrid(listings: listings),
+            child: Column(
+              children: [
+                const VodHistoryStrip(),
+                Expanded(
+                  child: listings.when(
+                    loading: () => const SizedBox.shrink(),
+                    error: (error, _) => _Message(
+                      title: context.l10n.replayLibraryListFailed,
+                      hint: '$error',
+                    ),
+                    data: (listings) => listings.isEmpty
+                        ? _Message(
+                            title: context.l10n.replayLibraryEmptyTitle,
+                            hint: context.l10n.replayLibraryEmptyHint,
+                          )
+                        : _ReplayGrid(listings: listings),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -443,8 +452,8 @@ class _ReplayDetails extends StatelessWidget {
     final status = probe == null || !listing.canOpen
         ? (probe == null
             ? context.l10n.replayLibraryNotAReplayStatus
-            : context.l10n.replayLibraryPatchStatus(
-                replayPatchLabel(probe.build)))
+            : context.l10n
+                .replayLibraryPatchStatus(replayPatchLabel(probe.build)))
         : replayDurationLabel(probe.durationMs);
 
     return Container(
@@ -639,8 +648,7 @@ String replayAddMessage(AppLocalizations l10n, ReplayAddResult result) {
   return [
     if (added > 0) l10n.replayLibraryAdded(added),
     if (already > 0 && added == 0) l10n.replayLibraryAlreadyListed(already),
-    if (already > 0 && added > 0)
-      l10n.replayLibrarySomeAlreadyListed(already),
+    if (already > 0 && added > 0) l10n.replayLibrarySomeAlreadyListed(already),
     if (unreadable == 1)
       l10n.replayLibraryUnreadableOne(p.basename(result.unreadable.single)),
     if (unreadable > 1) l10n.replayLibraryUnreadableMany(unreadable),

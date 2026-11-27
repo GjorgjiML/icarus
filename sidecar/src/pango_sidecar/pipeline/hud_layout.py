@@ -71,6 +71,11 @@ class HudLayout:
     minimap: Rect = Rect(0, 0, 0, 0)  # absolute
     roster: tuple[Rect, ...] = ()  # absolute, allies 0-4 then enemies 5-9, each left to right
 
+    @property
+    def hud_height(self) -> int:
+        """Height of the game picture the HUD is drawn for; the frame height unless there are black bars."""
+        return round(self.scale * REF_H)
+
     def x(self, ref_x: float) -> float:
         """Reference x to a position inside the top-bar crop. Digit slots move with an overridden top bar."""
         return (ref_x - REF_ROIS["top_bar"][0]) * self.scale
@@ -87,17 +92,20 @@ def overrides_path() -> Path:
     return Path(base) / "IcarusPango" / "roi_overrides.json"
 
 
-def _scaled(roi: tuple[float, float, float, float], width: int, height: int, left: bool = False) -> Rect:
-    s = height / REF_H
+def _scaled(roi: tuple[float, float, float, float], area: Rect, left: bool = False) -> Rect:
+    s = area.h / REF_H
     x, y, w, h = roi
-    ax = x * s if left else width / 2 + (x - REF_W / 2) * s
-    return Rect(round(ax), round(y * s), round(w * s), round(h * s))
+    ax = area.x + (x * s if left else area.w / 2 + (x - REF_W / 2) * s)
+    return Rect(round(ax), round(area.y + y * s), round(w * s), round(h * s))
 
 
-def layout_for(width: int, height: int, overrides_file: Path | None = None) -> HudLayout:
-    rects = {name: _scaled(roi, width, height, name in LEFT_ANCHORED) for name, roi in REF_ROIS.items()}
+def layout_for(width: int, height: int, overrides_file: Path | None = None,
+               content: Rect | None = None) -> HudLayout:
+    """`content` is the game picture inside black bars (frames.content_rect); the HUD scales with its height."""
+    area = content or Rect(0, 0, width, height)
+    rects = {name: _scaled(roi, area, name in LEFT_ANCHORED) for name, roi in REF_ROIS.items()}
     half = ROSTER_SIZE / 2
-    roster = tuple(_scaled((x - half, ROSTER_Y - half, ROSTER_SIZE, ROSTER_SIZE), width, height) for x in ROSTER_X)
+    roster = tuple(_scaled((x - half, ROSTER_Y - half, ROSTER_SIZE, ROSTER_SIZE), area) for x in ROSTER_X)
     source = "measured"
     path = overrides_file or overrides_path()
     if path.is_file():
@@ -108,7 +116,7 @@ def layout_for(width: int, height: int, overrides_file: Path | None = None) -> H
                 source = "override"
     top = rects["top_bar"]
     return HudLayout(
-        width=width, height=height, scale=height / REF_H, top_bar=top,
+        width=width, height=height, scale=area.h / REF_H, top_bar=top,
         ally_score=rects["ally_score"].shifted(top.x, top.y),
         timer=rects["timer"].shifted(top.x, top.y),
         enemy_score=rects["enemy_score"].shifted(top.x, top.y),

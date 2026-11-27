@@ -1,0 +1,214 @@
+{
+ "schema": 1,
+ "about": "Icarus Pango addition (Apache-2.0). Everything Pango downloads after install. Each file is fetched from its url and kept only when its size and sha256 match. gpu_tier: high = NVIDIA GPU with 6 GB or more, mid = 3 to 6 GB, low = under 3 GB or no NVIDIA GPU. Whisper and LLM entries are alternatives: the first one listing this PC's tier is recommended. Every other entry listing the tier is recommended. A tool already on PATH counts as installed. sidecar/tests/test_manifest.py keeps these pins equal to the ones in the code.",
+ "assets": [
+  {
+   "id": "uv",
+   "title": "uv package manager 0.13.7",
+   "kind": "tool",
+   "priority": 0,
+   "licence": "MIT OR Apache-2.0",
+   "required_for": ["sidecar"],
+   "gpu_tier": ["high", "mid", "low"],
+   "dir": "tools/uv",
+   "exes": ["uv", "uvx"],
+   "files": [
+    {"name": "uv-x86_64-pc-windows-msvc.zip", "url": "https://github.com/astral-sh/uv/releases/download/0.13.7/uv-x86_64-pc-windows-msvc.zip", "size": 15236317, "sha256": "0cdc5b38fe5a8168ed6a25814f5ba43c21d313dd3187314fccb37b7cec46e021"}
+   ]
+  },
+  {
+   "id": "sidecar-env",
+   "title": "Analysis engine (Python packages from sidecar/uv.lock)",
+   "kind": "env",
+   "priority": 1,
+   "licence": "see docs/pango/THIRD_PARTY.md",
+   "required_for": ["sidecar"],
+   "gpu_tier": ["high", "mid", "low"],
+   "dir": null,
+   "files": []
+  },
+  {
+   "id": "ffmpeg",
+   "title": "FFmpeg 8.1.2 (LGPL build)",
+   "kind": "tool",
+   "priority": 2,
+   "licence": "LGPL-3.0-or-later",
+   "required_for": ["video"],
+   "gpu_tier": ["high", "mid", "low"],
+   "dir": "tools/ffmpeg",
+   "exes": ["ffmpeg", "ffprobe"],
+   "files": [
+    {"name": "ffmpeg-n8.1.2-34-g9b6c8969e0-win64-lgpl-shared-8.1.zip", "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-07-31-14-10/ffmpeg-n8.1.2-34-g9b6c8969e0-win64-lgpl-shared-8.1.zip", "size": 70508781, "sha256": "c222a490dde4e7059f45495deef6bfb98dbcacc2b43df5b607546252037aa95c"}
+   ]
+  },
+  {
+   "id": "whisper-large-v3",
+   "title": "Whisper large-v3 speech model",
+   "kind": "whisper",
+   "priority": 3,
+   "licence": "MIT",
+   "required_for": ["asr"],
+   "gpu_tier": ["high"],
+   "dir": "models/faster-whisper-large-v3",
+   "revision": "edaa852ec7e145841d8ffdb056a99866b5f0a478",
+   "files": [
+    {"name": "config.json", "url": "https://huggingface.co/Systran/faster-whisper-large-v3/resolve/edaa852ec7e145841d8ffdb056a99866b5f0a478/config.json", "size": 2394, "sha256": null},
+    {"name": "preprocessor_config.json", "url": "https://huggingface.co/Systran/faster-whisper-large-v3/resolve/edaa852ec7e145841d8ffdb056a99866b5f0a478/preprocessor_config.json", "size": 340, "sha256": null},
+    {"name": "tokenizer.json", "url": "https://huggingface.co/Systran/faster-whisper-large-v3/resolve/edaa852ec7e145841d8ffdb056a99866b5f0a478/tokenizer.json", "size": 2480617, "sha256": null},
+    {"name": "vocabulary.json", "url": "https://huggingface.co/Systran/faster-whisper-large-v3/resolve/edaa852ec7e145841d8ffdb056a99866b5f0a478/vocabulary.json", "size": 1068114, "sha256": null},
+    {"name": "model.bin", "url": "https://huggingface.co/Systran/faster-whisper-large-v3/resolve/edaa852ec7e145841d8ffdb056a99866b5f0a478/model.bin", "size": 3087284237, "sha256": "69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1"}
+   ]
+  },
+  {
+   "id": "whisper-large-v3-turbo",
+   "title": "Whisper large-v3-turbo speech model",
+   "kind": "whisper",
+   "priority": 3,
+   "licence": "MIT",
+   "required_for": ["asr"],
+   "gpu_tier": ["high", "mid"],
+   "dir": "models/faster-whisper-large-v3-turbo",
+   "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+   "files": [
+    {"name": "config.json", "url": "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/config.json", "size": 2263, "sha256": null},
+    {"name": "preprocessor_config.json", "url": "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/preprocessor_config.json", "size": 340, "sha256": null},
+    {"name": "tokenizer.json", "url": "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/tokenizer.json", "size": 2710337, "sha256": null},
+    {"name": "vocabulary.json", "url": "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/vocabulary.json", "size": 1068114, "sha256": null},
+    {"name": "model.bin", "url": "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/model.bin", "size": 1617884929, "sha256": "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da"}
+   ]
+  },
+  {
+   "id": "whisper-small",
+   "title": "Whisper small speech model (CPU)",
+   "kind": "whisper",
+   "priority": 3,
+   "licence": "MIT",
+   "required_for": ["asr"],
+   "gpu_tier": ["low"],
+   "dir": "models/faster-whisper-small",
+   "revision": "536b0662742c02347bc0e980a01041f333bce120",
+   "files": [
+    {"name": "config.json", "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/config.json", "size": 2370, "sha256": null},
+    {"name": "tokenizer.json", "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json", "size": 2203239, "sha256": null},
+    {"name": "vocabulary.txt", "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt", "size": 459861, "sha256": null},
+    {"name": "model.bin", "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/model.bin", "size": 483546902, "sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"}
+   ]
+  },
+  {
+   "id": "llm-qwen2.5-7b",
+   "title": "Qwen2.5-7B-Instruct Q4_K_M (comms analysis)",
+   "kind": "llm",
+   "family": "qwen",
+   "priority": 4,
+   "licence": "Apache-2.0",
+   "required_for": ["comms"],
+   "gpu_tier": ["high"],
+   "dir": "models/llm/qwen2.5-7b-instruct-q4_k_m",
+   "layers": 28,
+   "kvBytesPerToken": 57344,
+   "revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+   "files": [
+    {"name": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf", "url": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/bb5d59e06d9551d752d08b292a50eb208b07ab1f/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf", "size": 3993201344, "sha256": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db"},
+    {"name": "qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf", "url": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/bb5d59e06d9551d752d08b292a50eb208b07ab1f/qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf", "size": 689872288, "sha256": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"}
+   ]
+  },
+  {
+   "id": "llm-qwen2.5-3b",
+   "title": "Qwen2.5-3B-Instruct Q4_K_M (comms analysis, smaller GPUs)",
+   "kind": "llm",
+   "family": "qwen",
+   "priority": 4,
+   "licence": "Qwen Research License (non-commercial)",
+   "required_for": ["comms"],
+   "gpu_tier": ["mid", "low"],
+   "dir": "models/llm/qwen2.5-3b-instruct-q4_k_m",
+   "layers": 36,
+   "kvBytesPerToken": 36864,
+   "revision": "7dabda4d13d513e3e842b20f0d435c732f172cbe",
+   "files": [
+    {"name": "qwen2.5-3b-instruct-q4_k_m.gguf", "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/7dabda4d13d513e3e842b20f0d435c732f172cbe/qwen2.5-3b-instruct-q4_k_m.gguf", "size": 2104932768, "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"}
+   ]
+  },
+  {
+   "id": "llm-llama3.1-8b",
+   "title": "Llama-3.1-8B-Instruct Q4_K_M (comms analysis, Built with Llama)",
+   "kind": "llm",
+   "family": "llama",
+   "priority": 4,
+   "licence": "Llama 3.1 Community License",
+   "required_for": ["comms"],
+   "gpu_tier": ["high"],
+   "dir": "models/llm/meta-llama-3.1-8b-instruct-q4_k_m",
+   "layers": 32,
+   "kvBytesPerToken": 131072,
+   "revision": "bf5b95e96dac0462e2a09145ec66cae9a3f12067",
+   "files": [
+    {"name": "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF/resolve/bf5b95e96dac0462e2a09145ec66cae9a3f12067/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf", "size": 4920739232, "sha256": "7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c"}
+   ]
+  },
+  {
+   "id": "llm-llama3.2-3b",
+   "title": "Llama-3.2-3B-Instruct Q4_K_M (comms analysis, smaller GPUs, Built with Llama)",
+   "kind": "llm",
+   "family": "llama",
+   "priority": 4,
+   "licence": "Llama 3.2 Community License",
+   "required_for": ["comms"],
+   "gpu_tier": ["mid", "low"],
+   "dir": "models/llm/llama-3.2-3b-instruct-q4_k_m",
+   "layers": 28,
+   "kvBytesPerToken": 114688,
+   "revision": "5ab33fa94d1d04e903623ae72c95d1696f09f9e8",
+   "files": [
+    {"name": "Llama-3.2-3B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/5ab33fa94d1d04e903623ae72c95d1696f09f9e8/Llama-3.2-3B-Instruct-Q4_K_M.gguf", "size": 2019377696, "sha256": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"}
+   ]
+  },
+  {
+   "id": "minimap-centernet",
+   "title": "Minimap detector 0.1.1",
+   "kind": "minimap",
+   "priority": 5,
+   "licence": "Apache-2.0 (trained by Pango)",
+   "required_for": ["positions"],
+   "gpu_tier": ["high", "mid", "low"],
+   "dir": "models/minimap/minimap-centernet-0.1.1",
+   "note": "No host yet: the weights were trained on the reference PC. A url goes here once the owner publishes them.",
+   "files": [
+    {"name": "model.onnx", "url": null, "size": 7427668, "sha256": "53985c8de9a8fc83ff290b631808697c559fa7bf8c4a6ed2969b38097ba44fdd"},
+    {"name": "manifest.json", "url": null, "size": 662, "sha256": "0409d47e4e0a95c7657143a22e84a6811f3b531563ed32a7d0cf7872ffe5bff4"}
+   ]
+  },
+  {
+   "id": "pyannote-community-1",
+   "title": "pyannote speaker-diarization-community-1",
+   "kind": "pyannote",
+   "priority": 6,
+   "licence": "CC-BY-4.0",
+   "required_for": ["speakers"],
+   "gpu_tier": ["high", "mid", "low"],
+   "auth": "huggingface",
+   "dir": "models/pyannote-speaker-diarization-community-1",
+   "revision": "3533c8cf8e369892e6b79ff1bf80f7b0286a54ee",
+   "files": [
+    {"name": "config.yaml", "url": "https://huggingface.co/pyannote/speaker-diarization-community-1/resolve/3533c8cf8e369892e6b79ff1bf80f7b0286a54ee/config.yaml", "size": 444, "sha256": "5ce2bfa9a938dc132cec1172592d65173cbb8f444ea1e4133f10f9391de155be"},
+    {"name": "embedding/pytorch_model.bin", "url": "https://huggingface.co/pyannote/speaker-diarization-community-1/resolve/3533c8cf8e369892e6b79ff1bf80f7b0286a54ee/embedding/pytorch_model.bin", "size": 26646242, "sha256": "6f10ff60898a1d185fa22e1d11e0bfa8a92efec811f11bca48cb8cafebefd929"},
+    {"name": "plda/plda.npz", "url": "https://huggingface.co/pyannote/speaker-diarization-community-1/resolve/3533c8cf8e369892e6b79ff1bf80f7b0286a54ee/plda/plda.npz", "size": 133852, "sha256": "9b77bcd840692710dd3496f62ecfeed8d8e5f002fd991b785079b244eab7d255"},
+    {"name": "plda/xvec_transform.npz", "url": "https://huggingface.co/pyannote/speaker-diarization-community-1/resolve/3533c8cf8e369892e6b79ff1bf80f7b0286a54ee/plda/xvec_transform.npz", "size": 134376, "sha256": "325f1ce8e48f7e55e9c8aa47e05d2766b7c48c4b25b8de8dd751e7a4cc5fbe8f"},
+    {"name": "segmentation/pytorch_model.bin", "url": "https://huggingface.co/pyannote/speaker-diarization-community-1/resolve/3533c8cf8e369892e6b79ff1bf80f7b0286a54ee/segmentation/pytorch_model.bin", "size": 5906507, "sha256": "7ad24338d844fb95985486eb1a464e32d229f6d7a03c9abe60f978bacf3f816e"}
+   ]
+  },
+  {
+   "id": "game-assets",
+   "title": "Agent icons, map art and callouts from valorant-api.com",
+   "kind": "game-assets",
+   "priority": 6,
+   "licence": "Riot Games assets, cached locally and never redistributed",
+   "required_for": ["positions", "vocab"],
+   "gpu_tier": ["high", "mid", "low"],
+   "dir": "assets_cache",
+   "source": "https://valorant-api.com/v1",
+   "note": "The API serves the current game files, so they cannot be pinned by hash. Each file's sha256 is recorded in assets_cache/manifest.json when it arrives.",
+   "files": []
+  }
+ ]
+}

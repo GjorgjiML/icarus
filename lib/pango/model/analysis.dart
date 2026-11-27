@@ -2,9 +2,10 @@
 //
 // analysis.json as Match Review reads it (SPEC.md §5). The sidecar's pydantic
 // models in sidecar/src/pango_sidecar/pipeline/models.py write it; both sides
-// test against sidecar/tests/fixtures/analysis_v1.json. Unknown keys are
-// ignored and optional ones may be missing, so newer additive fields never
-// break an older app. Only a newer major schemaVersion is refused.
+// test against sidecar/tests/fixtures/analysis_v1.json and analysis_v2.json.
+// Unknown keys are ignored and optional ones may be missing, so newer
+// additive fields never break an older app. Only a newer major
+// schemaVersion is refused. Version 2 adds the optional comms object.
 
 import 'dart:convert';
 
@@ -12,7 +13,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'analysis.g.dart';
 
-const supportedAnalysisSchemaVersion = 1;
+const supportedAnalysisSchemaVersion = 2;
 
 class UnsupportedAnalysisVersion implements Exception {
   const UnsupportedAnalysisVersion(this.version);
@@ -36,6 +37,7 @@ class Analysis {
     this.players = const [],
     this.positions,
     this.transcript,
+    this.comms,
     this.quality,
   });
 
@@ -54,6 +56,10 @@ class Analysis {
   final AnalysisPositions? positions;
 
   final AnalysisTranscript? transcript;
+
+  /// Round scores and the match rollup. Absent on a version 1 analysis.
+  final Comms? comms;
+
   final AnalysisQuality? quality;
 
   List<TranscriptSegment> get segments => transcript?.segments ?? const [];
@@ -68,6 +74,226 @@ class Analysis {
 
   factory Analysis.parse(String source) =>
       Analysis.fromJson(jsonDecode(source) as Map<String, dynamic>);
+}
+
+@JsonSerializable(createToJson: false)
+class CommsItem {
+  const CommsItem({
+    required this.type,
+    required this.segment,
+    required this.line,
+    required this.vodMs,
+    required this.quote,
+    required this.confidence,
+    this.speaker,
+    this.whyBad,
+    this.betterCall,
+    this.whyGood,
+    this.source = 'llm',
+  });
+
+  final String type;
+  final String segment;
+  final int line;
+  final int vodMs;
+  final String? speaker;
+  final String quote;
+  final String? whyBad;
+  final String? betterCall;
+  final String? whyGood;
+  final double confidence;
+
+  @JsonKey(defaultValue: 'llm')
+  final String source;
+
+  factory CommsItem.fromJson(Map<String, dynamic> json) =>
+      _$CommsItemFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class CommsRound {
+  const CommsRound({
+    required this.round,
+    required this.status,
+    this.score,
+    this.subScores,
+    this.issues = const [],
+    this.goodMoments = const [],
+    this.summary,
+    this.takeaway,
+    this.confidence,
+    this.source = 'llm',
+  });
+
+  final int round;
+
+  /// ok, silent or failed.
+  final String status;
+  final int? score;
+
+  /// clarity, infoTiming, callAccuracy, noise, leadership. A null value means
+  /// that part could not be scored.
+  final Map<String, int?>? subScores;
+
+  @JsonKey(defaultValue: <CommsItem>[])
+  final List<CommsItem> issues;
+
+  @JsonKey(defaultValue: <CommsItem>[])
+  final List<CommsItem> goodMoments;
+
+  final String? summary;
+  final String? takeaway;
+  final double? confidence;
+
+  @JsonKey(defaultValue: 'llm')
+  final String source;
+
+  factory CommsRound.fromJson(Map<String, dynamic> json) =>
+      _$CommsRoundFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class CommsSpeaker {
+  const CommsSpeaker({
+    required this.talkSeconds,
+    required this.lines,
+    required this.issues,
+    required this.goodMoments,
+    this.speaker,
+  });
+
+  final String? speaker;
+  final double talkSeconds;
+  final int lines;
+  final int issues;
+  final int goodMoments;
+
+  factory CommsSpeaker.fromJson(Map<String, dynamic> json) =>
+      _$CommsSpeakerFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class CommsGroup {
+  const CommsGroup({required this.rounds, this.averageScore});
+
+  final int rounds;
+  final double? averageScore;
+
+  factory CommsGroup.fromJson(Map<String, dynamic> json) =>
+      _$CommsGroupFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class CommsCoachItem {
+  const CommsCoachItem({
+    required this.type,
+    required this.count,
+    required this.practice,
+    this.example,
+    this.averageSubScore,
+  });
+
+  final String type;
+  final int count;
+  final String practice;
+  final Map<String, dynamic>? example;
+  final double? averageSubScore;
+
+  factory CommsCoachItem.fromJson(Map<String, dynamic> json) =>
+      _$CommsCoachItemFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class CommsMatch {
+  const CommsMatch({
+    required this.roundsScored,
+    required this.roundsFailed,
+    this.averageScore,
+    this.worstRounds = const [],
+    this.issueCounts = const {},
+    this.speakers = const [],
+    this.won = const CommsGroup(rounds: 0),
+    this.lost = const CommsGroup(rounds: 0),
+    this.attack = const CommsGroup(rounds: 0),
+    this.defense = const CommsGroup(rounds: 0),
+    this.coach = const [],
+  });
+
+  final double? averageScore;
+  final int roundsScored;
+  final int roundsFailed;
+
+  @JsonKey(defaultValue: <int>[])
+  final List<int> worstRounds;
+
+  @JsonKey(defaultValue: <String, int>{})
+  final Map<String, int> issueCounts;
+
+  @JsonKey(defaultValue: <CommsSpeaker>[])
+  final List<CommsSpeaker> speakers;
+
+  @JsonKey(readValue: _won)
+  final CommsGroup won;
+
+  @JsonKey(readValue: _lost)
+  final CommsGroup lost;
+
+  @JsonKey(readValue: _attack)
+  final CommsGroup attack;
+
+  @JsonKey(readValue: _defense)
+  final CommsGroup defense;
+
+  @JsonKey(defaultValue: <CommsCoachItem>[])
+  final List<CommsCoachItem> coach;
+
+  factory CommsMatch.fromJson(Map<String, dynamic> json) =>
+      _$CommsMatchFromJson(json);
+}
+
+Object? _split(Map<dynamic, dynamic> json, String group, String key) {
+  final side = json[group];
+  if (side is Map) return side[key];
+  return null;
+}
+
+Object? _won(Map<dynamic, dynamic> json, String _) => _split(json, 'byResult', 'won');
+
+Object? _lost(Map<dynamic, dynamic> json, String _) => _split(json, 'byResult', 'lost');
+
+Object? _attack(Map<dynamic, dynamic> json, String _) => _split(json, 'bySide', 'attack');
+
+Object? _defense(Map<dynamic, dynamic> json, String _) =>
+    _split(json, 'bySide', 'defense');
+
+@JsonSerializable(createToJson: false)
+class Comms {
+  const Comms({
+    required this.status,
+    required this.promptVersion,
+    this.reason,
+    this.family,
+    this.rounds = const [],
+    this.match,
+    this.warnings = const [],
+  });
+
+  /// ok, partial, failed, queued or skipped.
+  final String status;
+  final String promptVersion;
+  final String? reason;
+  final String? family;
+
+  @JsonKey(defaultValue: <CommsRound>[])
+  final List<CommsRound> rounds;
+
+  @JsonKey(name: 'match')
+  final CommsMatch? match;
+
+  @JsonKey(defaultValue: <String>[])
+  final List<String> warnings;
+
+  factory Comms.fromJson(Map<String, dynamic> json) => _$CommsFromJson(json);
 }
 
 @JsonSerializable(createToJson: false)

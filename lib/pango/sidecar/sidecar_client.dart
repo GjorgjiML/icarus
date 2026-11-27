@@ -38,6 +38,12 @@ class SidecarSegments extends SidecarEvent {
   final List<TranscriptSegment> segments;
 }
 
+class SidecarComms extends SidecarEvent {
+  const SidecarComms(this.round);
+
+  final CommsRound round;
+}
+
 class SidecarResult extends SidecarEvent {
   const SidecarResult(this.result);
 
@@ -68,14 +74,30 @@ class SidecarCommand {
   /// `uv run --directory <sidecar> pango-sidecar`. The sidecar folder comes
   /// from PANGO_SIDECAR_DIR, or from walking up from the running executable
   /// (and then the working directory) to a folder holding
-  /// sidecar/pyproject.toml. Packaged builds will ship their own command.
-  static SidecarCommand? resolve({Map<String, String>? environment}) {
+  /// sidecar/pyproject.toml. uv is the one on PATH, else the copy the
+  /// Downloads panel installed under the storage folder.
+  static SidecarCommand? resolve(
+      {Map<String, String>? environment, String? managedUv}) {
     final env = environment ?? Platform.environment;
-    final dir = env['PANGO_SIDECAR_DIR'] ?? _findSidecarDir();
+    final dir = sidecarDir(environment: env);
     if (dir == null) return null;
-    return SidecarCommand(
-        'uv', ['run', '--directory', dir, 'pango-sidecar'],
+    final ownUv = managedUv;
+    final uv = ownUv != null && File(ownUv).existsSync() && !_uvOnPath(env)
+        ? ownUv
+        : 'uv';
+    return SidecarCommand(uv, ['run', '--directory', dir, 'pango-sidecar'],
         workingDirectory: dir);
+  }
+
+  static String? sidecarDir({Map<String, String>? environment}) =>
+      (environment ?? Platform.environment)['PANGO_SIDECAR_DIR'] ??
+      _findSidecarDir();
+
+  static bool _uvOnPath(Map<String, String> env) {
+    final exe = Platform.isWindows ? 'uv.exe' : 'uv';
+    return (env['PATH'] ?? '')
+        .split(Platform.isWindows ? ';' : ':')
+        .any((d) => d.isNotEmpty && File(p.join(d, exe)).existsSync());
   }
 
   static String? _findSidecarDir() {
@@ -264,6 +286,8 @@ class SidecarClient {
               for (final s in json['segments'] as List)
                 TranscriptSegment.fromJson((s as Map).cast<String, dynamic>())
             ]),
+        'comms' => SidecarComms(
+            CommsRound.fromJson((json['round'] as Map).cast<String, dynamic>())),
         _ => null,
       };
     } catch (e) {

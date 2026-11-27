@@ -35,6 +35,16 @@ align = ["whisperx>=3.8"]
 diarize = ["pyannote.audio>=4.0.3,<5", "torch", "torchaudio"]
 # Vocal separation for mixed game+voice audio. Weights are research-only: personal/dev use only, never ship.
 separate = ["demucs>=4.1"]
+# Comms analysis with a local GGUF model, in a worker process. llm is the CUDA 12.4 build of llama.cpp; it
+# needs cudart beside the cuBLAS 12 the asr extra brings. llm-cpu is for PCs without an NVIDIA GPU. The two
+# extras conflict, so a sync takes one of them. Stay on 0.3.36: the 0.3.37 CUDA and 0.3.38 CPU Windows wheels
+# are compiled with AVX-512 and crash with an illegal instruction on CPUs without it (Zen 3, most Intel desktops).
+llm = [
+  "llama-cpp-python==0.3.36",
+  "nvidia-cuda-runtime-cu12>=12.4,<13; sys_platform != 'darwin'",
+  "nvidia-cublas-cu12>=12.4; sys_platform != 'darwin'",
+]
+llm-cpu = ["llama-cpp-python==0.3.36"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
@@ -57,6 +67,16 @@ name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
+[[tool.uv.index]]
+name = "llama-cpp-cu124"
+url = "https://abetlen.github.io/llama-cpp-python/whl/cu124"
+explicit = true
+
+[[tool.uv.index]]
+name = "llama-cpp-cpu"
+url = "https://abetlen.github.io/llama-cpp-python/whl/cpu"
+explicit = true
+
 [tool.uv.sources]
 # Direct dependencies, because uv only applies an index source to those. CUDA 12.8 on Windows and
 # Linux. macOS uses the CPU index, which is the build that index publishes for that platform.
@@ -68,8 +88,14 @@ torchaudio = [
   { index = "pytorch-cu128", marker = "sys_platform != 'darwin'" },
   { index = "pytorch-cpu", marker = "sys_platform == 'darwin'" },
 ]
+# Prebuilt wheels from the project's own index, so nothing compiles on the user's PC.
+llama-cpp-python = [
+  { index = "llama-cpp-cu124", extra = "llm", marker = "sys_platform != 'darwin'" },
+  { index = "llama-cpp-cpu", extra = "llm-cpu" },
+]
 
 [tool.uv]
+conflicts = [[{ extra = "llm" }, { extra = "llm-cpu" }]]
 # Intel macOS is left out: Demucs pins numpy<2 there, which conflicts with numpy>=2 above.
 environments = [
   "sys_platform == 'win32'",

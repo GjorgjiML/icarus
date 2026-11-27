@@ -26,9 +26,123 @@ Analysis _$AnalysisFromJson(Map<String, dynamic> json) => Analysis(
           ? null
           : AnalysisTranscript.fromJson(
               json['transcript'] as Map<String, dynamic>),
+      comms: json['comms'] == null
+          ? null
+          : Comms.fromJson(json['comms'] as Map<String, dynamic>),
       quality: json['quality'] == null
           ? null
           : AnalysisQuality.fromJson(json['quality'] as Map<String, dynamic>),
+    );
+
+CommsItem _$CommsItemFromJson(Map<String, dynamic> json) => CommsItem(
+      type: json['type'] as String,
+      segment: json['segment'] as String,
+      line: (json['line'] as num).toInt(),
+      vodMs: (json['vodMs'] as num).toInt(),
+      quote: json['quote'] as String,
+      confidence: (json['confidence'] as num).toDouble(),
+      speaker: json['speaker'] as String?,
+      whyBad: json['whyBad'] as String?,
+      betterCall: json['betterCall'] as String?,
+      whyGood: json['whyGood'] as String?,
+      source: json['source'] as String? ?? 'llm',
+    );
+
+CommsRound _$CommsRoundFromJson(Map<String, dynamic> json) => CommsRound(
+      round: (json['round'] as num).toInt(),
+      status: json['status'] as String,
+      score: (json['score'] as num?)?.toInt(),
+      subScores: (json['subScores'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, (e as num?)?.toInt()),
+      ),
+      issues: (json['issues'] as List<dynamic>?)
+              ?.map((e) => CommsItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      goodMoments: (json['goodMoments'] as List<dynamic>?)
+              ?.map((e) => CommsItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      summary: json['summary'] as String?,
+      takeaway: json['takeaway'] as String?,
+      confidence: (json['confidence'] as num?)?.toDouble(),
+      source: json['source'] as String? ?? 'llm',
+    );
+
+CommsSpeaker _$CommsSpeakerFromJson(Map<String, dynamic> json) => CommsSpeaker(
+      talkSeconds: (json['talkSeconds'] as num).toDouble(),
+      lines: (json['lines'] as num).toInt(),
+      issues: (json['issues'] as num).toInt(),
+      goodMoments: (json['goodMoments'] as num).toInt(),
+      speaker: json['speaker'] as String?,
+    );
+
+CommsGroup _$CommsGroupFromJson(Map<String, dynamic> json) => CommsGroup(
+      rounds: (json['rounds'] as num).toInt(),
+      averageScore: (json['averageScore'] as num?)?.toDouble(),
+    );
+
+CommsCoachItem _$CommsCoachItemFromJson(Map<String, dynamic> json) =>
+    CommsCoachItem(
+      type: json['type'] as String,
+      count: (json['count'] as num).toInt(),
+      practice: json['practice'] as String,
+      example: json['example'] as Map<String, dynamic>?,
+      averageSubScore: (json['averageSubScore'] as num?)?.toDouble(),
+    );
+
+CommsMatch _$CommsMatchFromJson(Map<String, dynamic> json) => CommsMatch(
+      roundsScored: (json['roundsScored'] as num).toInt(),
+      roundsFailed: (json['roundsFailed'] as num).toInt(),
+      averageScore: (json['averageScore'] as num?)?.toDouble(),
+      worstRounds: (json['worstRounds'] as List<dynamic>?)
+              ?.map((e) => (e as num).toInt())
+              .toList() ??
+          [],
+      issueCounts: (json['issueCounts'] as Map<String, dynamic>?)?.map(
+            (k, e) => MapEntry(k, (e as num).toInt()),
+          ) ??
+          {},
+      speakers: (json['speakers'] as List<dynamic>?)
+              ?.map((e) => CommsSpeaker.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      won: _won(json, 'won') == null
+          ? const CommsGroup(rounds: 0)
+          : CommsGroup.fromJson(_won(json, 'won') as Map<String, dynamic>),
+      lost: _lost(json, 'lost') == null
+          ? const CommsGroup(rounds: 0)
+          : CommsGroup.fromJson(_lost(json, 'lost') as Map<String, dynamic>),
+      attack: _attack(json, 'attack') == null
+          ? const CommsGroup(rounds: 0)
+          : CommsGroup.fromJson(
+              _attack(json, 'attack') as Map<String, dynamic>),
+      defense: _defense(json, 'defense') == null
+          ? const CommsGroup(rounds: 0)
+          : CommsGroup.fromJson(
+              _defense(json, 'defense') as Map<String, dynamic>),
+      coach: (json['coach'] as List<dynamic>?)
+              ?.map((e) => CommsCoachItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+    );
+
+Comms _$CommsFromJson(Map<String, dynamic> json) => Comms(
+      status: json['status'] as String,
+      promptVersion: json['promptVersion'] as String,
+      reason: json['reason'] as String?,
+      family: json['family'] as String?,
+      rounds: (json['rounds'] as List<dynamic>?)
+              ?.map((e) => CommsRound.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      match: json['match'] == null
+          ? null
+          : CommsMatch.fromJson(json['match'] as Map<String, dynamic>),
+      warnings: (json['warnings'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          [],
     );
 
 AnalysisVod _$AnalysisVodFromJson(Map<String, dynamic> json) => AnalysisVod(

@@ -97,14 +97,18 @@ class _SnapshotPanelState extends ConsumerState<SnapshotPanel> {
     final container = _container;
     final map = _savedMap;
     final settings = _savedSettings;
-    if (container != null && map != null) {
-      container
-          .read(mapProvider.notifier)
-          .fromHive(map.currentMap, map.isAttack);
-    }
-    if (container != null && settings != null) {
-      container.read(strategySettingsProvider.notifier).fromHive(settings);
-    }
+    // Riverpod refuses provider writes while the tree is building, and
+    // dispose runs inside that build.
+    scheduleMicrotask(() {
+      if (container != null && map != null) {
+        container
+            .read(mapProvider.notifier)
+            .fromHive(map.currentMap, map.isAttack);
+      }
+      if (container != null && settings != null) {
+        container.read(strategySettingsProvider.notifier).fromHive(settings);
+      }
+    });
     super.dispose();
   }
 

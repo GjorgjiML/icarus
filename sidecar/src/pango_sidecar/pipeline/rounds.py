@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .digits import DigitReader, Reading
-from .frames import iter_crops, white
+from .frames import DecodeReport, iter_crops, white
 from .hud_layout import HudLayout
 
 if TYPE_CHECKING:
@@ -251,10 +251,11 @@ def observe(reader: DigitReader, t: int, rgb) -> Obs:
 
 
 def scan(vod: str, layout: HudLayout, duration_ms: int, ctx: Context | None = None,
-         on_progress: Callable[[float, list[Obs]], None] | None = None) -> list[Obs]:
+         on_progress: Callable[[float, list[Obs]], None] | None = None,
+         report: DecodeReport | None = None) -> list[Obs]:
     reader = DigitReader(layout)
     obs: list[Obs] = []
-    for t, rgb in iter_crops(vod, layout.top_bar, FPS, ctx):
+    for t, rgb in iter_crops(vod, layout.top_bar, FPS, ctx, report=report):
         obs.append(observe(reader, t, rgb))
         if on_progress and len(obs) % 120 == 0:
             on_progress(t / max(duration_ms, 1), obs)

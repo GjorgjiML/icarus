@@ -159,9 +159,17 @@ def _cancel(params: dict[str, Any], ctx: Context) -> dict[str, Any]:
 
 @method("probe_vod")
 def _probe(params: dict[str, Any], _ctx: Context) -> dict[str, Any]:
-    from .pipeline import ingest
+    from .pipeline import ingest, proxy
 
-    return ingest.probe(params["path"])
+    info = ingest.probe(params["path"])
+    return {**info, "proxyReason": proxy.recommended(info)}
+
+
+@method("make_proxy")
+def _make_proxy(params: dict[str, Any], ctx: Context) -> dict[str, Any]:
+    from .pipeline import proxy
+
+    return proxy.make(params, ctx)
 
 
 @method("analyze")
@@ -176,6 +184,107 @@ def _model_status(params: dict[str, Any], _ctx: Context) -> dict[str, Any]:
     from .pipeline import asr
 
     return asr.model_status(params.get("preset", "accurate"))
+
+
+@method("engine_status")
+def _engine_status(_params: dict[str, Any], _ctx: Context) -> dict[str, Any]:
+    """Which optional package groups (pyproject extras) this environment has, so the app syncs only what's missing."""
+    import importlib.metadata
+    import importlib.util
+
+    def module(name: str) -> bool:
+        try:
+            return importlib.util.find_spec(name) is not None
+        except (ImportError, ValueError):
+            return False
+
+    def dist(name: str) -> bool:
+        try:
+            importlib.metadata.version(name)
+            return True
+        except importlib.metadata.PackageNotFoundError:
+            return False
+
+    return {"version": __version__, "asr": module("faster_whisper"), "gpu": dist("onnxruntime-gpu"),
+            "llm": module("llama_cpp"), "diarize": module("pyannote.audio")}
+
+
+_WATCH_LOCK = threading.Lock()
+_watching = False
+
+
+def _assets():
+    """The shared asset manager. The first call also starts queued comms runs whenever an LLM lands."""
+    global _watching
+    from .assets import manager
+
+    shared = manager.shared()
+    with _WATCH_LOCK:
+        if not _watching:
+            _watching = True
+            from .pipeline import comms
+
+            comms.watch(shared)
+    return shared
+
+
+@method("analyze_comms")
+def _analyze_comms(params: dict[str, Any], ctx: Context) -> dict[str, Any]:
+    """Score comms for an analysis already on disk: {analysisDir} or {vodId, cacheDir?}."""
+    from pathlib import Path
+
+    from .pipeline import comms, ingest
+
+    if params.get("analysisDir"):
+        cache = Path(params["analysisDir"])
+    elif params.get("vodId"):
+        cache = ingest.cache_dir(str(params["vodId"]), Path(params["cacheDir"]) if params.get("cacheDir") else None)
+    else:
+        raise SidecarError("BAD_PARAMS", "analysisDir or vodId is required", "Open an analyzed video first.")
+    return comms.update(cache, ctx, manager=_assets())
+
+
+@method("assets_status")
+def _assets_status(_params: dict[str, Any], _ctx: Context) -> dict[str, Any]:
+    return _assets().status()
+
+
+@method("assets_download")
+def _assets_download(params: dict[str, Any], _ctx: Context) -> dict[str, Any]:
+    queued = _assets().download(params.get("ids"))
+    return {**_assets().status(), "queued": queued}
+
+
+@method("assets_pause")
+def _assets_pause(params: dict[str, Any], _ctx: Context) -> dict[str, Any]:
+    _assets().pause(params["id"])
+    return _assets().status()
+
+
+@method("assets_resume")
+def _assets_resume(params: dict[str, Any], _ctx: Context) -> dict[str, Any]:
+    _assets().resume(params["id"])
+    return _assets().status()
+
+
+@method("assets_cancel")
+def _assets_cancel(params: dict[str, Any], _ctx: Context) -> dict[str, Any]:
+    _assets().cancel(params["id"])
+    return _assets().status()
+
+
+@method("assets_verify")
+def _assets_verify(params: dict[str, Any], ctx: Context) -> dict[str, Any]:
+    results = _assets().verify(params.get("ids"), lambda pct, msg: ctx.progress("verify", pct, msg))
+    return {**_assets().status(), "results": results}
+
+
+@method("storage_move")
+def _storage_move(params: dict[str, Any], ctx: Context) -> dict[str, Any]:
+    from pathlib import Path
+
+    _assets().move_storage(Path(params["path"]), lambda pct, msg: ctx.progress("move", pct, msg))
+    return _assets().status()
 
 
 def serve(inp: TextIO, out: TextIO) -> int:

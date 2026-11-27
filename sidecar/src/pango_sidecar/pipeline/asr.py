@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from .. import settings
 from ..protocol import SidecarError
 from . import vocab as V
 from .ingest import SAMPLE_RATE, analyses_root
@@ -107,8 +108,12 @@ PRESETS = {
 
 
 def models_root() -> Path:
+    """`PANGO_MODELS_DIR`, else the storage folder chosen in settings, else beside the analyses."""
     env = os.environ.get(MODELS_DIR_ENV)
-    return Path(env) if env else analyses_root().parent / "models"
+    if env:
+        return Path(env)
+    chosen = settings.load().get("storageDir")
+    return Path(chosen) / "models" if chosen else analyses_root().parent / "models"
 
 
 def model_dir(spec: ModelSpec, root: Path | None = None) -> Path:

@@ -54,6 +54,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"
 Name: "registerica"; Description: "Associate .ica strategy files with {#MyAppName}"; Flags: checkedonce
 Name: "registervrf"; Description: "Open Valorant replays (.vrf) with {#MyAppName}"; Flags: checkedonce
+; Icarus Pango: the yes for background model downloads. Unticked, the app
+; offers them on a pill at first launch instead.
+Name: "downloadmodels"; Description: "Download AI models now (recommended). They download in the background and can be paused."; GroupDescription: "Match Review:"
 
 [Files]
 Source: "{#MySourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -95,6 +98,38 @@ var
 begin
   Result := (not RegQueryStringValue(HKCR, '.vrf', '', Handler)) or
     (Handler = '') or (Handler = 'Icarus.Replay');
+end;
+
+// Icarus Pango: records the downloadmodels answer in settings.json, which the
+// app and the sidecar both read. An existing file keeps its other keys.
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Path, Text, Wanted: String;
+  Raw: AnsiString;
+begin
+  if CurStep <> ssPostInstall then
+    exit;
+  Path := ExpandConstant('{localappdata}\IcarusPango\settings.json');
+  if WizardIsTaskSelected('downloadmodels') then
+    Wanted := 'true'
+  else
+    Wanted := 'false';
+  if not FileExists(Path) then
+  begin
+    ForceDirectories(ExtractFileDir(Path));
+    SaveStringToFile(Path, '{"autoDownload": ' + Wanted + '}', False);
+    exit;
+  end;
+  if not WizardIsTaskSelected('downloadmodels') then
+    exit;
+  if not LoadStringFromFile(Path, Raw) then
+    exit;
+  Text := String(Raw);
+  if Pos('"autoDownload": false', Text) > 0 then
+    StringChangeEx(Text, '"autoDownload": false', '"autoDownload": true', True)
+  else if Pos('"autoDownload"', Text) = 0 then
+    StringChangeEx(Text, '{', '{"autoDownload": true, ', True);
+  SaveStringToFile(Path, AnsiString(Text), False);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

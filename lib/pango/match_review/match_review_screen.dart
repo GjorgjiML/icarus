@@ -5,10 +5,15 @@
 // the right. Clicking a round or a line jumps the video there; the
 // transcript follows playback. Every detected value shows how sure it is.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icarus/const/maps.dart';
 import 'package:icarus/const/settings.dart';
+import 'package:icarus/pango/assets/assets_controller.dart';
+import 'package:icarus/pango/comms/comms_dashboard.dart';
 import 'package:icarus/pango/match_review/match_review_session.dart';
 import 'package:icarus/pango/match_review/snapshot_panel.dart';
 import 'package:icarus/pango/match_review/vod_player.dart';
@@ -70,7 +75,7 @@ class MatchReviewScreen extends StatefulWidget {
 class _MatchReviewScreenState extends State<MatchReviewScreen> {
   late final VodPlayer _player;
   int? _round;
-  var _showSnapshots = false;
+  var _center = _Center.video;
 
   MatchReviewSession get _session => widget.session;
 
@@ -82,6 +87,26 @@ class _MatchReviewScreenState extends State<MatchReviewScreen> {
     _player.positionMs.addListener(_followPlayback);
     _session.addListener(_onSession);
     _followPlayback();
+    unawaited(_usePlaybackCopy());
+  }
+
+  /// Swaps the original for the smooth copy once it exists, at the same
+  /// moment and play state. Times match because the copy keeps the clock.
+  Future<void> _usePlaybackCopy() async {
+    final copy = await _session.playbackCopy();
+    if (copy == null || !mounted) return;
+    final position = _player.positionMs.value;
+    final wasPlaying = _player.playing.value;
+    await _player.open(copy);
+    if (!mounted) return;
+    await _player.seek(position);
+    if (wasPlaying && mounted) await _player.playOrPause();
+    if (mounted && _session.playbackCopyReason != null) {
+      Settings.showToast(
+        message: PangoStrings.playbackCopyReady,
+        backgroundColor: Settings.tacticalVioletTheme.primary,
+      );
+    }
   }
 
   @override
@@ -155,10 +180,14 @@ class _MatchReviewScreenState extends State<MatchReviewScreen> {
                     SizedBox(
                       width: 232,
                       child: _Panel(
-                        child: _RoundList(
-                          session: _session,
-                          selected: _round,
-                          onSelect: _seekRound,
+                        child: Consumer(
+                          builder: (context, ref, _) => _RoundList(
+                            session: _session,
+                            selected: _round,
+                            weakScore: ref.watch(assetsControllerProvider
+                                .select((s) => s.settings.weakRoundScore)),
+                            onSelect: _seekRound,
+                          ),
                         ),
                       ),
                     ),
@@ -168,33 +197,42 @@ class _MatchReviewScreenState extends State<MatchReviewScreen> {
                         child: Column(
                           children: [
                             _CenterSwitch(
-                              showSnapshots: _showSnapshots,
+                              center: _center,
                               onVideo: () =>
-                                  setState(() => _showSnapshots = false),
+                                  setState(() => _center = _Center.video),
                               onSnapshots: () =>
-                                  setState(() => _showSnapshots = true),
+                                  setState(() => _center = _Center.snapshots),
+                              onComms: () =>
+                                  setState(() => _center = _Center.comms),
                             ),
                             Expanded(
-                              child: ColoredBox(
-                                color: Colors.black,
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    Offstage(
-                                      offstage: _showSnapshots,
-                                      child: _player.view(),
-                                    ),
-                                    if (_showSnapshots && _round != null)
-                                      SnapshotPanel(
-                                        key: ValueKey(
-                                            _session.rounds[_round!].index),
-                                        session: _session,
-                                        player: _player,
-                                        round: _session.rounds[_round!],
+                              child: _center == _Center.comms
+                                  ? CommsDashboard(
+                                      session: _session,
+                                      onSelectRound: _seekRound,
+                                    )
+                                  : ColoredBox(
+                                      color: Colors.black,
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          Offstage(
+                                            offstage:
+                                                _center != _Center.video,
+                                            child: _player.view(),
+                                          ),
+                                          if (_center == _Center.snapshots &&
+                                              _round != null)
+                                            SnapshotPanel(
+                                              key: ValueKey(_session
+                                                  .rounds[_round!].index),
+                                              session: _session,
+                                              player: _player,
+                                              round: _session.rounds[_round!],
+                                            ),
+                                        ],
                                       ),
-                                  ],
-                                ),
-                              ),
+                                    ),
                             ),
                             ValueListenableBuilder<int>(
                               valueListenable: _player.durationMs,
@@ -420,12 +458,19 @@ class _RunBannerState extends State<RunBanner> {
   }
 }
 
+enum _Center { video, snapshots, comms }
+
 class _RoundList extends StatelessWidget {
-  const _RoundList(
-      {required this.session, required this.selected, required this.onSelect});
+  const _RoundList({
+    required this.session,
+    required this.selected,
+    required this.weakScore,
+    required this.onSelect,
+  });
 
   final MatchReviewSession session;
   final int? selected;
+  final int weakScore;
   final ValueChanged<int> onSelect;
 
   @override
@@ -457,6 +502,8 @@ class _RoundList extends StatelessWidget {
                   itemCount: rounds.length,
                   itemBuilder: (context, i) => RoundRow(
                     round: rounds[i],
+                    score: session.commsFor(rounds[i].index)?.score,
+                    weakScore: weakScore,
                     selected: i == selected,
                     onTap: () => onSelect(i),
                   ),
@@ -514,13 +561,18 @@ class _PanelTitle extends StatelessWidget {
 /// One round: its number, the side the team played (only when known), the
 /// score going in, who won, and a flag when the detection is unsure.
 class RoundRow extends StatefulWidget {
-  const RoundRow(
-      {super.key,
-      required this.round,
-      required this.selected,
-      required this.onTap});
+  const RoundRow({
+    super.key,
+    required this.round,
+    required this.selected,
+    required this.onTap,
+    this.score,
+    this.weakScore = 50,
+  });
 
   final AnalysisRound round;
+  final int? score;
+  final int weakScore;
   final bool selected;
   final VoidCallback onTap;
 
@@ -600,6 +652,17 @@ class _RoundRowState extends State<RoundRow> {
                       Text(PangoStrings.roundConfidence(r.confidence)),
                   child: Icon(LucideIcons.triangleAlert,
                       size: 14, color: theme.mutedForeground),
+                ),
+                const SizedBox(width: 8),
+              ],
+              if (widget.score != null) ...[
+                Text(
+                  '${widget.score}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: commsScoreColor(widget.score, widget.weakScore),
+                  ),
                 ),
                 const SizedBox(width: 8),
               ],
@@ -816,6 +879,16 @@ class _TranscriptPanelState extends State<TranscriptPanel> {
   List<TranscriptSegment> get _lines => widget.session
       .segmentsFor(widget.session.rounds[widget.roundIndex].index);
 
+  CommsItem? _mark(String id, {required bool good}) {
+    final grade =
+        widget.session.commsFor(widget.session.rounds[widget.roundIndex].index);
+    final items = good ? grade?.goodMoments : grade?.issues;
+    for (final item in items ?? const <CommsItem>[]) {
+      if (item.segment == id) return item;
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -872,6 +945,8 @@ class _TranscriptPanelState extends State<TranscriptPanel> {
                 key: _keys.putIfAbsent(lines[i].id, GlobalKey.new),
                 segment: lines[i],
                 speaking: i == _speaking,
+                issue: _mark(lines[i].id, good: false),
+                good: _mark(lines[i].id, good: true),
                 onTap: () => widget.player.seek(lines[i].vodStartMs),
               ),
           ],
@@ -910,10 +985,10 @@ class _TranscriptPanelState extends State<TranscriptPanel> {
               child: _PanelTitle(
                   '${PangoStrings.comms} · ${PangoStrings.round(round.number)}'),
             ),
-            TextButton(
-              key: const ValueKey('pango-forget-voices'),
+            const TextButton(
+              key: ValueKey('pango-forget-voices'),
               onPressed: forgetVoices,
-              child: const Text(PangoStrings.forgetVoices),
+              child: Text(PangoStrings.forgetVoices),
             ),
           ],
         ),
@@ -931,10 +1006,14 @@ class TranscriptLine extends StatefulWidget {
     required this.segment,
     required this.speaking,
     required this.onTap,
+    this.issue,
+    this.good,
   });
 
   final TranscriptSegment segment;
   final bool speaking;
+  final CommsItem? issue;
+  final CommsItem? good;
   final VoidCallback onTap;
 
   @override
@@ -1017,6 +1096,25 @@ class _TranscriptLineState extends State<TranscriptLine> {
         ],
       ),
     );
+    final issue = widget.issue;
+    final good = widget.good;
+    final marked = issue ?? good;
+    final body = marked == null
+        ? row
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(
+                  color: issue != null ? Settings.enemyInk : Settings.allyInk,
+                  width: 3,
+                ),
+              ),
+            ),
+            child: row,
+          );
+    final tip = issue != null
+        ? '${issue.whyBad ?? ''}\n${issue.betterCall == null ? '' : PangoStrings.betterCall(issue.betterCall!)}'
+        : good?.whyGood;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
@@ -1024,12 +1122,20 @@ class _TranscriptLineState extends State<TranscriptLine> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        child: unsure
+        child: tip != null && tip.trim().isNotEmpty
             ? ShadTooltip(
-                builder: (context) => const Text(PangoStrings.unsureLine),
-                child: row,
+                builder: (context) => ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: Text(tip.trim()),
+                ),
+                child: body,
               )
-            : row,
+            : unsure
+                ? ShadTooltip(
+                    builder: (context) => const Text(PangoStrings.unsureLine),
+                    child: body,
+                  )
+                : body,
       ),
     );
   }
@@ -1037,14 +1143,16 @@ class _TranscriptLineState extends State<TranscriptLine> {
 
 class _CenterSwitch extends StatelessWidget {
   const _CenterSwitch({
-    required this.showSnapshots,
+    required this.center,
     required this.onVideo,
     required this.onSnapshots,
+    required this.onComms,
   });
 
-  final bool showSnapshots;
+  final _Center center;
   final VoidCallback onVideo;
   final VoidCallback onSnapshots;
+  final VoidCallback onComms;
 
   @override
   Widget build(BuildContext context) {
@@ -1054,13 +1162,18 @@ class _CenterSwitch extends StatelessWidget {
         children: [
           TextButton(
             key: const ValueKey('pango-show-video'),
-            onPressed: showSnapshots ? onVideo : null,
+            onPressed: center == _Center.video ? null : onVideo,
             child: const Text(PangoStrings.video),
           ),
           TextButton(
             key: const ValueKey('pango-show-snapshots'),
-            onPressed: showSnapshots ? null : onSnapshots,
+            onPressed: center == _Center.snapshots ? null : onSnapshots,
             child: const Text(PangoStrings.snapshots),
+          ),
+          TextButton(
+            key: const ValueKey('pango-show-comms'),
+            onPressed: center == _Center.comms ? null : onComms,
+            child: const Text(PangoStrings.commsDashboard),
           ),
         ],
       ),

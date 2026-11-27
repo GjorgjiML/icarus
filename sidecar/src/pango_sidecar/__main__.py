@@ -47,12 +47,18 @@ def _private_stdin() -> TextIO:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="pango-sidecar")
+    from .cli import add_commands
+
+    parser = argparse.ArgumentParser(prog="pango-sidecar", description="Without a command: NDJSON on stdin/stdout.")
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--version", action="version", version=__version__)
+    add_commands(parser.add_subparsers(dest="command"))
     args = parser.parse_args()
     if args.selftest:
         sys.exit(_selftest())
+    if args.command:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.exit(args.run(args))
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(serve(_private_stdin(), sys.stdout))
 
