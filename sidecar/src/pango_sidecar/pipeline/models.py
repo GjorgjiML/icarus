@@ -97,6 +97,7 @@ class Transcript(_Model):
     vocabVersion: str
     audioTrack: int | None = None
     separation: str | None = None  # "none" in M1; "demucs" only in dev runs
+    diarization: dict[str, Any] | None = None
     segments: list[Segment] = []
 
 

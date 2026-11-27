@@ -14,11 +14,20 @@ import 'package:icarus/pango/pango_strings.dart';
 import 'package:icarus/pango/sidecar/sidecar_client.dart';
 
 /// The sidecar's progress stages, in the order a run goes through them.
-const analysisStages = ['ingest', 'rounds', 'audio', 'model', 'asr', 'export'];
+const analysisStages = [
+  'ingest',
+  'rounds',
+  'minimap',
+  'audio',
+  'model',
+  'asr',
+  'export'
+];
 
 String stageLabel(String stage) => switch (stage) {
       'ingest' => PangoStrings.stageIngest,
       'rounds' => PangoStrings.stageRounds,
+      'minimap' => PangoStrings.stageMinimap,
       'audio' => PangoStrings.stageAudio,
       'model' => PangoStrings.stageModel,
       'asr' => PangoStrings.stageAsr,
@@ -71,6 +80,11 @@ class MatchReviewSession extends ChangeNotifier {
   AnalyzeRequest? _request;
 
   List<AnalysisRound> rounds = [];
+  List<AnalysisPlayer> players = const [];
+  AnalysisPositions? positions;
+
+  /// sha256 id of the VOD, once an analysis exists. The icrp sits beside it.
+  String? vodId;
 
   /// Every line so far, sorted by start.
   List<TranscriptSegment> segments = [];
@@ -99,8 +113,10 @@ class MatchReviewSession extends ChangeNotifier {
   bool get hasRounds => rounds.isNotEmpty;
 
   /// The lines of round [index].
-  List<TranscriptSegment> segmentsFor(int index) =>
-      [for (final s in segments) if (s.round == index) s];
+  List<TranscriptSegment> segmentsFor(int index) => [
+        for (final s in segments)
+          if (s.round == index) s
+      ];
 
   /// Runs `analyze`, updating as events arrive. Completes when the run ends,
   /// however it ends; [failure] says if it went wrong.
@@ -167,6 +183,9 @@ class MatchReviewSession extends ChangeNotifier {
   }
 
   void _apply(Analysis analysis) {
+    vodId = analysis.vod.id;
+    players = analysis.players;
+    positions = analysis.positions;
     rounds = [...analysis.rounds]
       ..sort((a, b) => a.vodStartMs.compareTo(b.vodStartMs));
     segments = [...analysis.segments]

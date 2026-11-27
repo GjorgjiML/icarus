@@ -49,6 +49,7 @@ abstract final class PangoStrings {
 
   static const stageIngest = 'Read the video';
   static const stageRounds = 'Find the rounds';
+  static const stageMinimap = 'Read the minimap';
   static const stageAudio = 'Find the comms track';
   static const stageModel = 'Load the speech model';
   static const stageAsr = 'Transcribe the comms';
@@ -71,4 +72,16 @@ abstract final class PangoStrings {
   static const lost = 'Lost';
   static const play = 'Play (Space)';
   static const pause = 'Pause (Space)';
+
+  static const video = 'Video';
+  static const snapshots = 'Snapshots';
+  static const noPositions =
+      'No positions for this video yet. They appear after the minimap stage, and only when this map has an accepted calibration.';
+  static const previousStep = 'Previous step';
+  static const nextStep = 'Next step';
+  static const exportRound = 'Export round';
+  static const exportMatch = 'Export match';
+  static const openInIcarus = 'Open in Icarus';
+  static const exportFailed = 'Could not save this round.';
+  static const forgetVoices = 'Forget voices';
 }

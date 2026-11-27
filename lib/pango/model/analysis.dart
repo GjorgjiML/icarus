@@ -33,6 +33,8 @@ class Analysis {
     required this.vod,
     required this.map,
     required this.rounds,
+    this.players = const [],
+    this.positions,
     this.transcript,
     this.quality,
   });
@@ -45,6 +47,11 @@ class Analysis {
 
   @JsonKey(defaultValue: <AnalysisRound>[])
   final List<AnalysisRound> rounds;
+
+  @JsonKey(defaultValue: <AnalysisPlayer>[])
+  final List<AnalysisPlayer> players;
+
+  final AnalysisPositions? positions;
 
   final AnalysisTranscript? transcript;
   final AnalysisQuality? quality;
@@ -91,7 +98,8 @@ class AnalysisVod {
 
 @JsonSerializable(createToJson: false)
 class AudioTrack {
-  const AudioTrack({required this.index, this.label, this.codec, this.channels});
+  const AudioTrack(
+      {required this.index, this.label, this.codec, this.channels});
 
   final int index;
   final String? label;
@@ -171,6 +179,7 @@ class AnalysisTranscript {
     this.vocabVersion,
     this.audioTrack,
     this.separation,
+    this.diarization,
     this.segments = const [],
   });
 
@@ -180,6 +189,9 @@ class AnalysisTranscript {
   final String? vocabVersion;
   final int? audioTrack;
   final String? separation;
+
+  /// status and reason when speaker labels were skipped or run.
+  final AnalysisDiarization? diarization;
 
   @JsonKey(defaultValue: <TranscriptSegment>[])
   final List<TranscriptSegment> segments;
@@ -261,7 +273,9 @@ class TranscriptCorrection {
 @JsonSerializable(createToJson: false)
 class AnalysisQuality {
   const AnalysisQuality(
-      {required this.roundsDetected, this.roundsExpected, this.warnings = const []});
+      {required this.roundsDetected,
+      this.roundsExpected,
+      this.warnings = const []});
 
   final int roundsDetected;
   final int? roundsExpected;
@@ -271,4 +285,59 @@ class AnalysisQuality {
 
   factory AnalysisQuality.fromJson(Map<String, dynamic> json) =>
       _$AnalysisQualityFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+@JsonSerializable(createToJson: false)
+class AnalysisDiarization {
+  const AnalysisDiarization({required this.status, this.reason});
+
+  final String status;
+  final String? reason;
+
+  factory AnalysisDiarization.fromJson(Map<String, dynamic> json) =>
+      _$AnalysisDiarizationFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class AnalysisPlayer {
+  const AnalysisPlayer({
+    required this.subject,
+    required this.confidence,
+    required this.source,
+    this.agentId,
+    this.agent,
+    this.team,
+  });
+
+  final String subject;
+  final String? agentId;
+  final String? agent;
+  final String? team;
+  final double confidence;
+  final String source;
+
+  factory AnalysisPlayer.fromJson(Map<String, dynamic> json) =>
+      _$AnalysisPlayerFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class AnalysisPositions {
+  const AnalysisPositions({
+    required this.file,
+    required this.source,
+    required this.detector,
+    this.format,
+    this.timeBase,
+  });
+
+  /// File name inside the analysis directory, usually pango.icrp.
+  final String file;
+  final String? format;
+  final String source;
+  final String? timeBase;
+  final String detector;
+
+  factory AnalysisPositions.fromJson(Map<String, dynamic> json) =>
+      _$AnalysisPositionsFromJson(json);
 }

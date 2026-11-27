@@ -10,9 +10,11 @@ import 'package:flutter/services.dart';
 import 'package:icarus/const/maps.dart';
 import 'package:icarus/const/settings.dart';
 import 'package:icarus/pango/match_review/match_review_session.dart';
+import 'package:icarus/pango/match_review/snapshot_panel.dart';
 import 'package:icarus/pango/match_review/vod_player.dart';
 import 'package:icarus/pango/model/analysis.dart';
 import 'package:icarus/pango/pango_strings.dart';
+import 'package:icarus/pango/voices.dart';
 import 'package:icarus/pango/timeline/transcript_sync.dart';
 import 'package:icarus/widgets/eased_route_transition.dart';
 import 'package:icarus/widgets/loading_spinner.dart';
@@ -24,6 +26,22 @@ const lowRoundConfidence = 0.8;
 
 /// Below this a transcript line is dimmed.
 const lowLineConfidence = 0.5;
+
+const _speakerColors = <Color>[
+  Color(0xFF7EB6FF),
+  Color(0xFFFFB020),
+  Color(0xFF5DCAA5),
+  Color(0xFFE37DC3),
+  Color(0xFFC4B5FD),
+];
+
+Color speakerColor(String name) {
+  var n = 0;
+  for (final unit in name.codeUnits) {
+    n = (n + unit) % _speakerColors.length;
+  }
+  return _speakerColors[n];
+}
 
 class MatchReviewScreen extends StatefulWidget {
   const MatchReviewScreen(
@@ -52,6 +70,7 @@ class MatchReviewScreen extends StatefulWidget {
 class _MatchReviewScreenState extends State<MatchReviewScreen> {
   late final VodPlayer _player;
   int? _round;
+  var _showSnapshots = false;
 
   MatchReviewSession get _session => widget.session;
 
@@ -148,10 +167,33 @@ class _MatchReviewScreenState extends State<MatchReviewScreen> {
                       child: _Panel(
                         child: Column(
                           children: [
+                            _CenterSwitch(
+                              showSnapshots: _showSnapshots,
+                              onVideo: () =>
+                                  setState(() => _showSnapshots = false),
+                              onSnapshots: () =>
+                                  setState(() => _showSnapshots = true),
+                            ),
                             Expanded(
                               child: ColoredBox(
                                 color: Colors.black,
-                                child: _player.view(),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Offstage(
+                                      offstage: _showSnapshots,
+                                      child: _player.view(),
+                                    ),
+                                    if (_showSnapshots && _round != null)
+                                      SnapshotPanel(
+                                        key: ValueKey(
+                                            _session.rounds[_round!].index),
+                                        session: _session,
+                                        player: _player,
+                                        round: _session.rounds[_round!],
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
                             ValueListenableBuilder<int>(
@@ -222,8 +264,7 @@ class _ReviewStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const theme = Settings.tacticalVioletTheme;
-    final mapValue =
-        MapValue.values.where((m) => m.name == map).firstOrNull;
+    final mapValue = MapValue.values.where((m) => m.name == map).firstOrNull;
     return AppWindowStrip(
       child: Stack(
         children: [
@@ -682,13 +723,13 @@ class RoundScrubber extends StatelessWidget {
                 painter: _ScrubberPainter(
                   position: timeFraction(ms, durationMs),
                   marks: [
-                    for (final r in rounds) timeFraction(r.vodStartMs, durationMs)
+                    for (final r in rounds)
+                      timeFraction(r.vodStartMs, durationMs)
                   ],
                   selected: selected == null || rounds.isEmpty
                       ? null
                       : () {
-                          final span =
-                              roundSpan(rounds, selected!, durationMs);
+                          final span = roundSpan(rounds, selected!, durationMs);
                           return (
                             timeFraction(span.start, durationMs),
                             timeFraction(span.end, durationMs),
@@ -722,14 +763,14 @@ class _ScrubberPainter extends CustomPainter {
     final span = selected;
     if (span != null) {
       canvas.drawRect(
-        Rect.fromLTRB(span.$1 * size.width, mid - 2, span.$2 * size.width,
-            mid + 2),
+        Rect.fromLTRB(
+            span.$1 * size.width, mid - 2, span.$2 * size.width, mid + 2),
         Paint()..color = theme.input,
       );
     }
     canvas.drawRRect(
-      RRect.fromLTRBR(0, mid - 2, position * size.width, mid + 2,
-          const Radius.circular(2)),
+      RRect.fromLTRBR(
+          0, mid - 2, position * size.width, mid + 2, const Radius.circular(2)),
       Paint()..color = Settings.accentInk,
     );
     final tick = Paint()
@@ -772,8 +813,8 @@ class _TranscriptPanelState extends State<TranscriptPanel> {
   int? _speaking;
   int? _lastStarted;
 
-  List<TranscriptSegment> get _lines =>
-      widget.session.segmentsFor(widget.session.rounds[widget.roundIndex].index);
+  List<TranscriptSegment> get _lines => widget.session
+      .segmentsFor(widget.session.rounds[widget.roundIndex].index);
 
   @override
   void initState() {
@@ -863,7 +904,19 @@ class _TranscriptPanelState extends State<TranscriptPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _PanelTitle('${PangoStrings.comms} · ${PangoStrings.round(round.number)}'),
+        Row(
+          children: [
+            Expanded(
+              child: _PanelTitle(
+                  '${PangoStrings.comms} · ${PangoStrings.round(round.number)}'),
+            ),
+            TextButton(
+              key: const ValueKey('pango-forget-voices'),
+              onPressed: forgetVoices,
+              child: const Text(PangoStrings.forgetVoices),
+            ),
+          ],
+        ),
         Expanded(child: body),
       ],
     );
@@ -938,6 +991,14 @@ class _TranscriptLineState extends State<TranscriptLine> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (s.speaker != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, right: 6),
+              child: Text(
+                s.speaker!,
+                style: TextStyle(fontSize: 12, color: speakerColor(s.speaker!)),
+              ),
+            ),
           SizedBox(
             width: 44,
             child: Padding(
@@ -969,6 +1030,39 @@ class _TranscriptLineState extends State<TranscriptLine> {
                 child: row,
               )
             : row,
+      ),
+    );
+  }
+}
+
+class _CenterSwitch extends StatelessWidget {
+  const _CenterSwitch({
+    required this.showSnapshots,
+    required this.onVideo,
+    required this.onSnapshots,
+  });
+
+  final bool showSnapshots;
+  final VoidCallback onVideo;
+  final VoidCallback onSnapshots;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      child: Row(
+        children: [
+          TextButton(
+            key: const ValueKey('pango-show-video'),
+            onPressed: showSnapshots ? onVideo : null,
+            child: const Text(PangoStrings.video),
+          ),
+          TextButton(
+            key: const ValueKey('pango-show-snapshots'),
+            onPressed: showSnapshots ? null : onSnapshots,
+            child: const Text(PangoStrings.snapshots),
+          ),
+        ],
       ),
     );
   }

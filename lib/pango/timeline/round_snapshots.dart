@@ -3,13 +3,18 @@
 // The 2.5 s grid for one round, from barrier drop to the round end, plus a
 // last step on the end frame. Page names are m:ss.s from the barrier.
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
 const snapshotIntervalMs = 2500;
 
 /// Buy phase when the HUD never showed a barrier drop. The caller should warn.
 const assumedBuyMs = 30000;
 
 class SnapshotStep {
-  const SnapshotStep({required this.vodMs, required this.roundMs, required this.name});
+  const SnapshotStep(
+      {required this.vodMs, required this.roundMs, required this.name});
 
   final int vodMs;
 
@@ -26,7 +31,8 @@ String snapshotName(int roundMs) {
   return '$sign$minutes:$seconds';
 }
 
-int barrierMs({int? buyEndMs, required int startMs}) => buyEndMs ?? startMs + assumedBuyMs;
+int barrierMs({int? buyEndMs, required int startMs}) =>
+    buyEndMs ?? startMs + assumedBuyMs;
 
 List<SnapshotStep> snapshotSteps({
   required int barrierMs,
@@ -35,16 +41,20 @@ List<SnapshotStep> snapshotSteps({
 }) {
   if (endMs <= barrierMs) {
     final roundMs = endMs - barrierMs;
-    return [SnapshotStep(vodMs: endMs, roundMs: roundMs, name: snapshotName(roundMs))];
+    return [
+      SnapshotStep(vodMs: endMs, roundMs: roundMs, name: snapshotName(roundMs))
+    ];
   }
   final steps = <SnapshotStep>[];
   for (var t = barrierMs; t < endMs; t += intervalMs) {
     final roundMs = t - barrierMs;
-    steps.add(SnapshotStep(vodMs: t, roundMs: roundMs, name: snapshotName(roundMs)));
+    steps.add(
+        SnapshotStep(vodMs: t, roundMs: roundMs, name: snapshotName(roundMs)));
   }
   if (steps.last.vodMs != endMs) {
     final roundMs = endMs - barrierMs;
-    steps.add(SnapshotStep(vodMs: endMs, roundMs: roundMs, name: snapshotName(roundMs)));
+    steps.add(SnapshotStep(
+        vodMs: endMs, roundMs: roundMs, name: snapshotName(roundMs)));
   }
   return steps;
 }
@@ -61,4 +71,70 @@ int nearestSnapshot(List<SnapshotStep> steps, int vodMs) {
     }
   }
   return best;
+}
+
+/// Steps the 2.5 s grid. At 1x a tick is one step per 2.5 s of wall time.
+class SnapshotClock extends ChangeNotifier {
+  SnapshotClock(this.steps);
+
+  final List<SnapshotStep> steps;
+  int index = 0;
+  double speed = 1;
+  bool playing = false;
+  Timer? _timer;
+
+  int get vodMs => steps[index].vodMs;
+
+  void jump(int next) {
+    final clamped = next.clamp(0, steps.length - 1);
+    if (clamped == index) return;
+    index = clamped;
+    notifyListeners();
+  }
+
+  void stepBy(int delta) => jump(index + delta);
+
+  void setSpeed(double value) {
+    if (speed == value) return;
+    speed = value;
+    if (playing) _arm();
+    notifyListeners();
+  }
+
+  void toggle() => playing ? pause() : play();
+
+  void play() {
+    if (playing || steps.length < 2) return;
+    if (index >= steps.length - 1) index = 0;
+    playing = true;
+    _arm();
+    notifyListeners();
+  }
+
+  void pause() {
+    if (!playing) return;
+    playing = false;
+    _timer?.cancel();
+    _timer = null;
+    notifyListeners();
+  }
+
+  void _arm() {
+    _timer?.cancel();
+    final ms = (snapshotIntervalMs / speed).round();
+    _timer = Timer.periodic(Duration(milliseconds: ms), (_) {
+      if (index >= steps.length - 1) {
+        pause();
+        return;
+      }
+      index += 1;
+      notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 }

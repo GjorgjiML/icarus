@@ -51,4 +51,26 @@ YOLOX-tiny did not install. The PyPI package requires onnxruntime 1.8.0, which h
 
 ## What is still approximate
 
-The synthetic score is optimistic. The combat frames show it. CPU inference is slower than the budget. Names on a real VOD are not reliable, so the snapshot code that follows should keep the confidence and leave a missed icon missing.
+The synthetic score is optimistic. The combat frames show it. CPU inference is slower than the budget. Names on a real VOD are not reliable, so a snapshot keeps the confidence and leaves a missed icon missing.
+
+## M2b, one Haven round on CPU
+
+`onnxruntime-gpu` 1.32.0 listed a CUDA provider and then failed to load `cublasLt64_13.dll`. It wants CUDA 13. This PC has CUDA 12. The package was uninstalled. The stage uses the CPU provider. A later check of the CPU wheel reported only `CPUExecutionProvider`.
+
+Haven round 1, 720p, from 53.5 s to 151.5 s, 10 fps. The stage took 79.8 s and wrote a 53,816 byte `pango.icrp`. The ally centroid at the barrier was nearer the attacker spawn, so the inferred side was attack, source `cv`. That is one round, not the halftime check. The swap between rounds 12 and 13 was not measured.
+
+Dropping tracks shorter than 5 frames left 45 tracks, 43 of them with an agent and a team. Twelve of those were named Tejo. The median confidence, the share of frames that agreed on the name, was 0.636. A name is still the majority vote of one short track. The map draws a low share faint.
+
+The snapshot grid, the cone-to-plain conversion, and the page builder have unit tests. Building three pages is instant. The time to build a 100 s round from a real icrp, and the time to open it beside a hand-made strategy of that size, were not measured. The driver script is `tool/drive/scripts/pango/round-snapshots.json`. It was not run, so a real `.ica` was not exported, re-imported and edited in this pass.
+
+720p versus 1080p snapshot agreement in Icarus units was not measured. Late rounds still do not produce three ally points on a buy frame, which is why that comparison stayed empty in M2a.
+
+## M2c, speakers
+
+Diarization did not run. There is no agreed download of the pyannote model, and the stage refuses to fetch one. With no Hugging Face token the analysis records `diarization.status` as `skipped` and `reason` as `no-token`, and adds a warning. A token in the environment still does not download the model. The warning then says the model is missing. Lines keep a null speaker.
+
+`assign_speakers` is tested. The largest overlapping turn would name a line, and a line with no overlap stays blank. Nothing in this pass produced turns, so that rule was not applied to a VOD.
+
+No full-frame sample in the repo shows VALORANT's talking-name chip. The census notes describe SWITCH PLAYER and a broadcast chat tag. On-screen names were not read. Voice profiles are a folder at `%LOCALAPPDATA%\IcarusPango\voices`. Forget voices deletes it. The folder was empty because no profile was written.
+
+M1 already ran Sunset three times and got 776, 790 and 791 lines, with the rounds unchanged. This pass did not spend another hour on that. The transcribe call uses beam size 5, a VAD filter, and no conditioning on the previous text. That is the call. It is not a measured cause of the spread.

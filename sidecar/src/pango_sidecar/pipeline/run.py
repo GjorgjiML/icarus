@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 from .. import __version__
 from ..protocol import SidecarError
-from . import asr, export, ingest
+from . import asr, diarize, export, ingest, minimap
 from . import rounds as R
 from . import vocab as V
 from .digits import templates_version
@@ -30,7 +30,7 @@ from .vocab_correct import Corrector
 if TYPE_CHECKING:
     from ..protocol import Context
 
-STAGES = ("rounds", "asr")
+STAGES = ("rounds", "minimap", "asr")
 
 
 def _mmss(ms: float) -> str:
@@ -41,12 +41,17 @@ def _mmss(ms: float) -> str:
 def _choose_track(info: dict, requested: Any, cache: Path, ctx: Context) -> tuple[int, list[str]]:
     tracks = info["audioTracks"]
     if not tracks:
-        raise SidecarError("NO_AUDIO", "no audio stream", "This video has no audio, so there are no comms to read.")
+        raise SidecarError(
+            "NO_AUDIO", "no audio stream", "This video has no audio, so there are no comms to read."
+        )
     if requested is not None:
         k = int(requested)
         if not 0 <= k < len(tracks):
-            raise SidecarError("BAD_PARAMS", f"audio track {k} not in 0..{len(tracks) - 1}",
-                               "That audio track isn't in this video.")
+            raise SidecarError(
+                "BAD_PARAMS",
+                f"audio track {k} not in 0..{len(tracks) - 1}",
+                "That audio track isn't in this video.",
+            )
         return k, []
     if len(tracks) == 1:
         return 0, []
@@ -72,8 +77,12 @@ def _audio(info: dict, track: int, cache: Path, ctx: Context) -> Path:
 
 def _observations(info: dict, cache: Path, ctx: Context) -> list[R.Obs]:
     layout = layout_for(info["width"], info["height"])
-    params = {"vod": info["id"], "fps": R.FPS, "templates": templates_version(info["height"]),
-              "topBar": [layout.top_bar.x, layout.top_bar.y, layout.top_bar.w, layout.top_bar.h]}
+    params = {
+        "vod": info["id"],
+        "fps": R.FPS,
+        "templates": templates_version(info["height"]),
+        "topBar": [layout.top_bar.x, layout.top_bar.y, layout.top_bar.w, layout.top_bar.h],
+    }
     path = cache / "rounds_obs.json"
     stages = ingest.StageCache(cache)
     if path.is_file() and stages.done("rounds_obs", params):
@@ -89,8 +98,16 @@ def _observations(info: dict, cache: Path, ctx: Context) -> list[R.Obs]:
     return obs
 
 
-def _transcribe(info: dict, track: int, rounds: list[dict], map_name: str, agents: list[str] | None,
-                options: dict, cache: Path, ctx: Context) -> tuple[list[dict], str, list[str]]:
+def _transcribe(
+    info: dict,
+    track: int,
+    rounds: list[dict],
+    map_name: str,
+    agents: list[str] | None,
+    options: dict,
+    cache: Path,
+    ctx: Context,
+) -> tuple[list[dict], str, list[str]]:
     """Raw segments for every round (resuming per round), the model name used, and warnings."""
     wav = _audio(info, track, cache, ctx)
     windows = asr.windows_for(rounds, info["durationMs"])
@@ -99,9 +116,17 @@ def _transcribe(info: dict, track: int, rounds: list[dict], map_name: str, agent
     raw_path = cache / "asr_raw.json"
 
     def key_for(model: str) -> str:
-        return ingest.StageCache._hash({"vod": info["id"], "track": track, "model": model,
-                                        "revision": asr.MODELS[model].revision, "prompt": prompt,
-                                        "hotwords": hotwords, "windows": [w.__dict__ for w in windows]})
+        return ingest.StageCache._hash(
+            {
+                "vod": info["id"],
+                "track": track,
+                "model": model,
+                "revision": asr.MODELS[model].revision,
+                "prompt": prompt,
+                "hotwords": hotwords,
+                "windows": [w.__dict__ for w in windows],
+            }
+        )
 
     stored = json.loads(raw_path.read_text(encoding="utf-8")) if raw_path.is_file() else {}
     for model_name in (preset.model, asr.PRESETS["cpu"].model):
@@ -109,8 +134,11 @@ def _transcribe(info: dict, track: int, rounds: list[dict], map_name: str, agent
             segs = [s for w in windows for s in stored["rounds"].get(str(w.round), [])]
             return segs, model_name, list(stored.get("warnings", []))
 
-    model, used, warnings = asr.load_model(preset_name=options.get("asrPreset", "accurate"), ctx=ctx,
-                                           allow_download=bool(options.get("allowDownload")))
+    model, used, warnings = asr.load_model(
+        preset_name=options.get("asrPreset", "accurate"),
+        ctx=ctx,
+        allow_download=bool(options.get("allowDownload")),
+    )
     key = key_for(used.model)
     done: dict[str, list[dict]] = stored.get("rounds", {}) if stored.get("key") == key else {}
     todo = [w for w in windows if str(w.round) not in done]
@@ -141,7 +169,9 @@ def analyze(params: dict[str, Any], ctx: Context) -> dict[str, Any]:
     stages = tuple(options.get("stages") or STAGES)
     starting_side = params.get("startingSide")
     if starting_side not in (None, "attack", "defense"):
-        raise SidecarError("BAD_PARAMS", f"startingSide {starting_side!r}", "Starting side must be attack or defense.")
+        raise SidecarError(
+            "BAD_PARAMS", f"startingSide {starting_side!r}", "Starting side must be attack or defense."
+        )
     agents = params.get("agents") or None
 
     ctx.progress("ingest", 0.0, "Reading the video")
@@ -167,25 +197,66 @@ def analyze(params: dict[str, Any], ctx: Context) -> dict[str, Any]:
     if "asr" in stages and rounds:
         track, track_warnings = _choose_track(info, params.get("audioTrack"), cache, ctx)
         warnings += track_warnings
-        raw, model_name, asr_warnings = _transcribe(info, track, rounds, map_name, agents, options, cache, ctx)
+        raw, model_name, asr_warnings = _transcribe(
+            info, track, rounds, map_name, agents, options, cache, ctx
+        )
         warnings += asr_warnings
         segments = asr.apply_corrections(raw, Corrector(V.load(), map_name, agents))
+        segments, speaker_warning, diarization = diarize.label(segments)
+        if speaker_warning:
+            warnings.append(speaker_warning)
         ctx.progress("asr", 1.0, f"Transcribed {len(segments)} lines")
-        transcript = Transcript(asrModel=model_name, vocabVersion=V.load().version, audioTrack=track,
-                                separation="none", segments=segments)
+        transcript = Transcript(
+            asrModel=model_name,
+            vocabVersion=V.load().version,
+            audioTrack=track,
+            separation="none",
+            segments=segments,
+            diarization=diarization,
+        )
     elif "asr" in stages:
         warnings.append("No rounds were found, so comms weren't transcribed.")
 
+    positions = None
+    players: list[dict] = []
+    if "minimap" in stages and rounds:
+        positions, players, mini_warnings = minimap.run_stage(
+            vod_path,
+            info,
+            rounds,
+            map_name,
+            cache,
+            ctx,
+            starting_side,
+        )
+        warnings += mini_warnings
+    elif "minimap" in stages:
+        warnings.append("No rounds were found, so positions were not read.")
+
     ctx.check_cancelled()
     analysis = Analysis(
-        pipeline={"sidecarVersion": __version__,
-                  "models": {"asr": transcript.asrModel if transcript else None, "detector": None},
-                  "createdAt": dt.datetime.now(dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")},
+        pipeline={
+            "sidecarVersion": __version__,
+            "models": {
+                "asr": transcript.asrModel if transcript else None,
+                "detector": positions["detector"] if positions else None,
+            },
+            "createdAt": dt.datetime.now(dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        },
         vod={k: info[k] for k in ("path", "id", "durationMs", "fps", "width", "height", "audioTracks")},
-        map=map_name, rounds=rounds, transcript=transcript,
+        map=map_name,
+        rounds=rounds,
+        players=players,
+        positions=positions,
+        transcript=transcript,
         quality=Quality(roundsDetected=len(rounds), warnings=warnings),
     )
     path = export.write(analysis, cache)
     ctx.progress("export", 1.0, "Saved")
-    return {"path": str(path), "vodId": info["id"], "roundsDetected": len(rounds),
-            "segments": len(transcript.segments) if transcript else 0, "warnings": warnings}
+    return {
+        "path": str(path),
+        "vodId": info["id"],
+        "roundsDetected": len(rounds),
+        "segments": len(transcript.segments) if transcript else 0,
+        "warnings": warnings,
+    }

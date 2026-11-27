@@ -14,6 +14,14 @@ Analysis _$AnalysisFromJson(Map<String, dynamic> json) => Analysis(
               ?.map((e) => AnalysisRound.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
+      players: (json['players'] as List<dynamic>?)
+              ?.map((e) => AnalysisPlayer.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      positions: json['positions'] == null
+          ? null
+          : AnalysisPositions.fromJson(
+              json['positions'] as Map<String, dynamic>),
       transcript: json['transcript'] == null
           ? null
           : AnalysisTranscript.fromJson(
@@ -83,6 +91,10 @@ AnalysisTranscript _$AnalysisTranscriptFromJson(Map<String, dynamic> json) =>
       vocabVersion: json['vocabVersion'] as String?,
       audioTrack: (json['audioTrack'] as num?)?.toInt(),
       separation: json['separation'] as String?,
+      diarization: json['diarization'] == null
+          ? null
+          : AnalysisDiarization.fromJson(
+              json['diarization'] as Map<String, dynamic>),
       segments: (json['segments'] as List<dynamic>?)
               ?.map(
                   (e) => TranscriptSegment.fromJson(e as Map<String, dynamic>))
@@ -136,4 +148,29 @@ AnalysisQuality _$AnalysisQualityFromJson(Map<String, dynamic> json) =>
               ?.map((e) => e as String)
               .toList() ??
           [],
+    );
+
+AnalysisDiarization _$AnalysisDiarizationFromJson(Map<String, dynamic> json) =>
+    AnalysisDiarization(
+      status: json['status'] as String,
+      reason: json['reason'] as String?,
+    );
+
+AnalysisPlayer _$AnalysisPlayerFromJson(Map<String, dynamic> json) =>
+    AnalysisPlayer(
+      subject: json['subject'] as String,
+      confidence: (json['confidence'] as num).toDouble(),
+      source: json['source'] as String,
+      agentId: json['agentId'] as String?,
+      agent: json['agent'] as String?,
+      team: json['team'] as String?,
+    );
+
+AnalysisPositions _$AnalysisPositionsFromJson(Map<String, dynamic> json) =>
+    AnalysisPositions(
+      file: json['file'] as String,
+      source: json['source'] as String,
+      detector: json['detector'] as String,
+      format: json['format'] as String?,
+      timeBase: json['timeBase'] as String?,
     );
