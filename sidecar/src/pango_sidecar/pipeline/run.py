@@ -202,7 +202,8 @@ def analyze(params: dict[str, Any], ctx: Context) -> dict[str, Any]:
         )
         warnings += asr_warnings
         segments = asr.apply_corrections(raw, Corrector(V.load(), map_name, agents))
-        segments, speaker_warning, diarization = diarize.label(segments)
+        wav = cache / f"audio{track}.wav"
+        segments, speaker_warning, diarization = diarize.label(segments, wav=wav, ctx=ctx)
         if speaker_warning:
             warnings.append(speaker_warning)
         ctx.progress("asr", 1.0, f"Transcribed {len(segments)} lines")

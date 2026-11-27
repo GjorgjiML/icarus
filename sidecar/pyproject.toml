@@ -28,8 +28,11 @@ asr = [
   "nvidia-cublas-cu12>=12.4; sys_platform != 'darwin'",
   "nvidia-cudnn-cu12>=9.1,<10; sys_platform != 'darwin'",
 ]
-# Word alignment + diarization (needs a Hugging Face token once to download the gated pyannote model).
+# Word alignment. The diarization model is separate and stays out of this extra.
 align = ["whisperx>=3.8"]
+# Speaker labels. Torch and the pyannote weights stay optional. The weights are CC-BY-4.0 and gated.
+# They are downloaded only after the user agrees, into the local models folder, and checked by SHA-256.
+diarize = ["pyannote.audio>=4.0.3,<5", "torch", "torchaudio"]
 # Vocal separation for mixed game+voice audio. Weights are research-only: personal/dev use only, never ship.
 separate = ["demucs>=4.1"]
 dev = ["pytest>=8", "ruff>=0.6"]
@@ -43,6 +46,28 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pango_sidecar"]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+# Direct dependencies, because uv only applies an index source to those. CUDA 12.8 on Windows and
+# Linux. macOS uses the CPU index, which is the build that index publishes for that platform.
+torch = [
+  { index = "pytorch-cu128", marker = "sys_platform != 'darwin'" },
+  { index = "pytorch-cpu", marker = "sys_platform == 'darwin'" },
+]
+torchaudio = [
+  { index = "pytorch-cu128", marker = "sys_platform != 'darwin'" },
+  { index = "pytorch-cpu", marker = "sys_platform == 'darwin'" },
+]
 
 [tool.uv]
 # Intel macOS is left out: Demucs pins numpy<2 there, which conflicts with numpy>=2 above.

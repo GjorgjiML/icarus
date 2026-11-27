@@ -87,7 +87,13 @@ A side is inferred only when at least 3 allies sit within 400 ms of the barrier.
 
 ## M2c, speakers
 
-Diarization did not run. There is no agreed download of the pyannote model, and the stage refuses to fetch one. With no Hugging Face token the analysis records `diarization.status` as `skipped` and `reason` as `no-token`. A token in the environment still does not download the model. Lines keep a null speaker. Voice profiles were not written. Forget voices still deletes `%LOCALAPPDATA%\IcarusPango\voices`.
+The account accepted the gated model, and the pinned `speaker-diarization-community-1` revision `3533c8cf` is on disk with the size and SHA-256 checks passed. The download stays a separate step. The worker runs on CUDA, telemetry forced off, and reads the WAV itself because torchcodec 0.7 cannot load this machine's FFmpeg 8. Haven took 107 s at 720p and 106 s at 1080p. Sunset took 88 s and 84 s.
+
+Haven produced 8 clusters. Sunset produced 6. A team is 5, so the extra clusters stay in the result. The labels are Speaker 1 through Speaker N. Haven labelled 895 of 907 lines. Sunset labelled 776 of 791. The rest had no overlapping speech. Speech time on Haven: Speaker 6 563.9 s, Speaker 4 270.2 s, Speaker 5 212.2 s, Speaker 7 198.1 s, Speaker 2 118.7 s, Speaker 3 114.9 s, Speaker 8 28.5 s, Speaker 1 11.4 s. On Sunset: Speaker 18 446.3 s, Speaker 19 375.6 s, Speaker 17 374.8 s, Speaker 20 149.9 s, Speaker 22 36.7 s, Speaker 21 31.8 s.
+
+Same-cluster crops were scored against that cluster's centroid. Six Haven clusters had a median of 0.746 to 0.868. Two clusters did not: medians 0.23 and 0.08, so they were left out of the threshold. The closest two different Haven centroids scored 0.608. The threshold is the midpoint, 0.677. Nobody labelled the speakers by hand, so the numbers above are the score: cluster count, speech time, and the cross-resolution cosine.
+
+The 1080p audio of each match matched every 720p cluster at cosine 1.0, and the speech durations matched to 0.1 s, so the two heights are the same comms track. The best wrong Haven pair was 0.608, the best wrong Sunset pair 0.549, and the best Haven-to-Sunset pair 0.448. With the 0.677 threshold, all 8 Haven clusters and all 6 Sunset clusters kept their 720p labels. Profiles for the duplicates were merged. They live in `%LOCALAPPDATA%\IcarusPango\voices` and Forget voices still deletes that folder. No on-screen name was attached.
 
 Eight frames from the Haven 720 video, spread from about 1:38 to 38:20, were looked at during comms. The bottom left names the watched player, MunZi or Grotz, with SWITCH PLAYER under it. One buy-phase frame also shows a broadcast chat line. No frame showed a talking-name chip, so no on-screen name was attached to a speaker.
 

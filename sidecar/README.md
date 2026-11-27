@@ -10,6 +10,7 @@ or uploads data.
 cd sidecar
 uv sync --extra dev                 # core + tests (no GPU deps)
 uv sync --extra dev --extra asr --extra gpu   # + faster-whisper, and the minimap detector on CUDA 13
+uv sync --extra dev --extra asr --extra gpu --extra diarize   # + speaker labels. The model is a separate download.
 uv run pango-sidecar --selftest
 uv run pytest
 ```

@@ -34,8 +34,12 @@ inside a packaged Pango build; nothing is packaged yet (M1 runs from source).
 | Whisper large-v3 (CTranslate2 conversion) | Systran/faster-whisper-large-v3 @ `edaa852e` | ASR model, `accurate` preset | MIT | downloaded on first use after the user agrees | Pinned commit, weights checked against SHA-256 `69f74147…d4f1`. |
 | Whisper large-v3-turbo (CTranslate2 conversion) | mobiuslabsgmbh/faster-whisper-large-v3-turbo @ `0a363e91` | ASR model, `fast` preset | MIT | downloaded on first use after the user agrees | Pinned, SHA-256 `e76620f8…018da`. |
 | Whisper small (CTranslate2 conversion) | Systran/faster-whisper-small @ `536b0662` | ASR model, CPU fallback | MIT | downloaded on first use after the user agrees | Pinned, SHA-256 `3e305921…d671`. |
-| WhisperX (optional, not used in M1) | | alignment, diarization | BSD-2-Clause | optional | https://github.com/m-bain/whisperX |
-| pyannote speaker-diarization-community-1 (optional, not used in M1) | | diarization | CC-BY-4.0, gated | user downloads with own HF token | |
+| WhisperX (optional, not used) | | alignment | BSD-2-Clause | optional | https://github.com/m-bain/whisperX |
+| pyannote.audio | 4.1.1 | speaker diarization code | MIT | yes (diarize extra) | Telemetry is forced off with `PYANNOTE_METRICS_ENABLED=0` before import. |
+| PyTorch | 2.8.0+cu128 on Windows and Linux, 2.8.0 CPU on macOS | diarization runtime | BSD-3-Clause | yes (diarize extra) | Not installed by a sync that omits `--extra diarize`. The training project keeps its own torch. |
+| torchaudio | 2.8.0+cu128 on Windows and Linux, 2.8.0 CPU on macOS | pulled in by pyannote.audio | BSD-3-Clause | yes (diarize extra) | |
+| torchcodec | 0.7.0 | pyannote.audio dependency | BSD-3-Clause | yes (diarize extra) | This machine's FFmpeg is version 8, which torchcodec 0.7 does not load. The worker reads the WAV itself and passes samples in memory. |
+| pyannote speaker-diarization-community-1 | revision `3533c8cf` | diarization weights | CC-BY-4.0, gated | downloaded after the user accepts the model terms | SHA-256 checked. Stored under `%LOCALAPPDATA%\IcarusPango\models`. |
 | Demucs (optional, not used in M1) | | vocal separation | MIT code, research-only weights | **no** (dev/personal only) | https://github.com/adefossez/demucs |
 | ffmpeg / ffprobe | n8.1.3 (dev) | decode, crop, audio extract | LGPL build required for shipping (ADR 0004) | per ADR 0004 | Run as subprocesses. |
 | valorant-api.com data | | vocab generation and the minimap art/icons used to train (dev-time) | community API, not Riot-affiliated | generated YAML only. Icons and map art stay in `%LOCALAPPDATA%\IcarusPango\assets_cache` and are not committed | |
@@ -44,7 +48,7 @@ inside a packaged Pango build; nothing is packaged yet (M1 runs from source).
 
 | Component | Version | Used for | Licence | Ships? | Notes |
 |---|---|---|---|---|---|
-| PyTorch | 2.11.0+cu128 | train the minimap CenterNet | BSD-3-Clause | no | CUDA 12.8 wheel from the PyTorch index. The sidecar runs ONNX Runtime and does not import torch. |
+| PyTorch | 2.11.0+cu128 | train the minimap CenterNet | BSD-3-Clause | no | CUDA 12.8 wheel from the PyTorch index. The default sidecar does not import torch. The diarize extra installs its own torch and is not part of a normal sync. |
 | ONNX | 1.23.2 | export the trained network | Apache-2.0 | no | |
 
 YOLOX-tiny was not installed. The PyPI package pins `onnxruntime==1.8.0`, which has no Python 3.12 wheel. RF-DETR was not installed. Its package replaces this torch build with torch 2.15 and pulls Hugging Face, which is the download path the training rule avoids. CenterNet is the detector.
