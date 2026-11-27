@@ -57,12 +57,37 @@ def load(root: Path | None = None):
             f"minimap model hash {digest[:12]} does not match the pin",
             "The minimap model file does not match the one this version of Pango expects.",
         )
-    providers = ["CPUExecutionProvider"]
-    available = ort.get_available_providers()
-    if "CUDAExecutionProvider" in available:
-        providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
-    session = ort.InferenceSession(str(path), providers=providers)
-    return session, manifest
+    return _open_session(ort, path), manifest
+
+
+def _open_session(ort, path: Path):
+    """CUDA when the 1.32 GPU build can load its CUDA 13 libraries, otherwise CPU.
+
+    The provider name is listed even when cublasLt64_13.dll is missing. Preload pulls that
+    DLL from the nvidia wheels. A failed preload stays on CPU instead of logging the loader error
+    on every frame.
+    """
+    options = ort.SessionOptions()
+    options.log_severity_level = 3
+    if "CUDAExecutionProvider" in ort.get_available_providers():
+        preload = getattr(ort, "preload_dlls", None)
+        if preload is not None:
+            try:
+                preload(cuda=True, cudnn=True, msvc=True, directory="")
+            except Exception:  # noqa: BLE001  # the CUDA loader raises more than one type
+                preload = None
+        if preload is not None:
+            try:
+                session = ort.InferenceSession(
+                    str(path),
+                    sess_options=options,
+                    providers=["CUDAExecutionProvider", "CPUExecutionProvider"],
+                )
+            except Exception:  # noqa: BLE001  # a missing CUDA library must not stop the CPU session
+                session = None
+            if session is not None and session.get_providers()[0] == "CUDAExecutionProvider":
+                return session
+    return ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])
 
 
 def detect(

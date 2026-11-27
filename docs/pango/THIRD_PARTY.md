@@ -9,7 +9,8 @@ inside a packaged Pango build; nothing is packaged yet (M1 runs from source).
 |---|---|---|---|---|---|
 | OpenCV (opencv-python) | 5.1.0.95 | HUD digit matching | Apache-2.0 | yes | The wheel bundles FFmpeg (LGPL) and Qt (LGPL); switch to `opencv-python-headless` before packaging. |
 | numpy | 2.5.5 | arrays | BSD-3-Clause | yes | |
-| onnxruntime | 1.32.0 | minimap detector, and Silero VAD inside faster-whisper | MIT | yes | Direct dependency as of M2a. CPU execution is the default. A CUDA provider was not installed. |
+| onnxruntime | 1.32.0 | Silero VAD, and the minimap detector when the gpu extra is not installed | MIT | yes | The CPU package. `uv sync --extra gpu` replaces it with onnxruntime-gpu. |
+| onnxruntime-gpu | 1.32.0 | minimap detector on CUDA 13 | MIT | yes (gpu extra) | Needs the CUDA 13 wheels below. The session calls `preload_dlls` before the first run. |
 | pydantic | 2.14.4 | `analysis.json` models | MIT | yes | |
 | PyYAML | 6.0.4 | vocab file | MIT | yes | |
 | rapidfuzz | 3.14.6 | vocab correction, eval WER | MIT | yes | |
@@ -23,6 +24,13 @@ inside a packaged Pango build; nothing is packaged yet (M1 runs from source).
 | tqdm | 4.70.1 | dependency of faster-whisper | MPL-2.0 and MIT | yes (asr extra) | |
 | nvidia-cublas-cu12 | 12.8.4.1 | CUDA GEMM for CTranslate2 | NVIDIA proprietary (CUDA EULA) | installed by uv, not redistributed by us | Redistribution terms must be checked before a packaged build bundles these DLLs. |
 | nvidia-cudnn-cu12 | 9.10.2.21 | cuDNN for CTranslate2 | NVIDIA proprietary (cuDNN SLA) | installed by uv, not redistributed by us | Same as above. |
+| nvidia-cublas | 13.10.0.20 | cuBLAS 13 for the minimap detector | NVIDIA proprietary (CUDA EULA) | installed by uv with the gpu extra, not redistributed by us | Provides `cublasLt64_13.dll`. Not part of the onnxruntime cuda extra. |
+| nvidia-cuda-nvrtc | 13.5.37 | CUDA 13 runtime compiler for ONNX Runtime | NVIDIA proprietary (CUDA EULA) | installed by uv with the gpu extra, not redistributed by us | Same redistribution note as the CUDA 12 wheels. |
+| nvidia-cuda-runtime | 13.5.37 | CUDA 13 runtime for ONNX Runtime | NVIDIA proprietary (CUDA EULA) | installed by uv with the gpu extra, not redistributed by us | Same. |
+| nvidia-cudnn-cu13 | 9.28.1.4 | cuDNN 9 for the minimap detector | NVIDIA proprietary (cuDNN SLA) | installed by uv with the gpu extra, not redistributed by us | Same. |
+| nvidia-cufft | 12.5.0.14 | cuFFT for ONNX Runtime | NVIDIA proprietary (CUDA EULA) | installed by uv with the gpu extra, not redistributed by us | Same. |
+| nvidia-curand | 10.4.5.25 | cuRAND for ONNX Runtime | NVIDIA proprietary (CUDA EULA) | installed by uv with the gpu extra, not redistributed by us | Same. |
+| nvidia-nvjitlink | 13.5.37 | CUDA 13 JIT linker | NVIDIA proprietary (CUDA EULA) | installed by uv with the gpu extra, not redistributed by us | Pulled in by nvidia-cublas. |
 | Whisper large-v3 (CTranslate2 conversion) | Systran/faster-whisper-large-v3 @ `edaa852e` | ASR model, `accurate` preset | MIT | downloaded on first use after the user agrees | Pinned commit, weights checked against SHA-256 `69f74147…d4f1`. |
 | Whisper large-v3-turbo (CTranslate2 conversion) | mobiuslabsgmbh/faster-whisper-large-v3-turbo @ `0a363e91` | ASR model, `fast` preset | MIT | downloaded on first use after the user agrees | Pinned, SHA-256 `e76620f8…018da`. |
 | Whisper small (CTranslate2 conversion) | Systran/faster-whisper-small @ `536b0662` | ASR model, CPU fallback | MIT | downloaded on first use after the user agrees | Pinned, SHA-256 `3e305921…d671`. |

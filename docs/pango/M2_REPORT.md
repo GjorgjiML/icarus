@@ -51,26 +51,44 @@ YOLOX-tiny did not install. The PyPI package requires onnxruntime 1.8.0, which h
 
 ## What is still approximate
 
-The synthetic score is optimistic. The combat frames show it. CPU inference is slower than the budget. Names on a real VOD are not reliable, so a snapshot keeps the confidence and leaves a missed icon missing.
+The synthetic score is optimistic. Combat frames still miss icons. A snapshot keeps the confidence and leaves a missed icon missing. Names on a real VOD still change along a track.
 
-## M2b, one Haven round on CPU
+## M2b, full videos on the GPU
 
-`onnxruntime-gpu` 1.32.0 listed a CUDA provider and then failed to load `cublasLt64_13.dll`. It wants CUDA 13. This PC has CUDA 12. The package was uninstalled. The stage uses the CPU provider. A later check of the CPU wheel reported only `CPUExecutionProvider`.
+The driver reports CUDA 13.1. `onnxruntime-gpu` 1.32 looks for `cublasLt64_13.dll`, which is not in the CUDA 12 wheels used by speech recognition. The `gpu` extra installs that library, and `preload_dlls` loads it before the session starts. A 320 px crop then runs on `CUDAExecutionProvider` in 4.9 ms, after a short warmup. The same crop was 78 ms on CPU. TensorRT is listed by the package and is not selected.
 
-Haven round 1, 720p, from 53.5 s to 151.5 s, 10 fps. The stage took 79.8 s and wrote a 53,816 byte `pango.icrp`. The ally centroid at the barrier was nearer the attacker spawn, so the inferred side was attack, source `cv`. That is one round, not the halftime check. The swap between rounds 12 and 13 was not measured.
+Each video was read at 10 fps from round start to round end. Tracks shorter than 5 frames were dropped. A new track starts after a gap, so a person who leaves the minimap and comes back is a new player. That is why the player lists are long.
 
-Dropping tracks shorter than 5 frames left 45 tracks, 43 of them with an agent and a team. Twelve of those were named Tejo. The median confidence, the share of frames that agreed on the name, was 0.636. A name is still the majority vote of one short track. The map draws a low share faint.
+| | Minimap stage | Tracks kept | Drawn |
+|---|---|---|---|
+| Haven 720 | 156.8 s | 1077 | 966 |
+| Sunset 720 | 177.1 s | 1408 | 1257 |
+| Haven 1080 | 193.4 s | 1149 | 1033 |
+| Sunset 1080 | 274.4 s | 1401 | 1234 |
 
-The snapshot grid, the cone-to-plain conversion, and the page builder have unit tests. Building three pages is instant. The time to build a 100 s round from a real icrp, and the time to open it beside a hand-made strategy of that size, were not measured. The driver script is `tool/drive/scripts/pango/round-snapshots.json`. It was not run, so a real `.ica` was not exported, re-imported and edited in this pass.
+Reading the scoreboard on the 1080p files took 93.4 s on Haven and 96.5 s on Sunset. Those reads were not cached. The minimap stage itself stayed under the 5 minute budget on all four. Sunset 1080 was the slow one, at 4.6 minutes.
 
-720p versus 1080p snapshot agreement in Icarus units was not measured. Late rounds still do not produce three ally points on a buy frame, which is why that comparison stayed empty in M2a.
+On the 2.5 s grid, an icon is shown when its latest sample is at most 500 ms old. That is the gap the replay reader will draw.
+
+| | Steps | Agents per step, mean | Median | Empty steps | Steps faster than 15 m/s |
+|---|---|---|---|---|---|
+| Haven 720 | 614 | 2.78 | 3 | 40 | 2 of 1115 |
+| Sunset 720 | 734 | 3.18 | 3 | 27 | 1 of 1587 |
+| Haven 1080 | 614 | 2.99 | 3 | 33 | 0 of 1192 |
+| Sunset 1080 | 734 | 3.46 | 3 | 25 | 0 of 1776 |
+
+A typical step shows about 3 icons. Haven round 1 at 720p built 23 pages in 45 ms. The counts on those pages were 3, 2, 3, 3, 2, 2, 3, 9, 4, 3, 3, 4, 5, 5, 3, 4, 3, 3, 3, 2, 2, 3, 3. A synthetic 100 s round, 41 pages of 10 agents, built in 22 ms. The budget is 2 s.
+
+The drive scripts opened both cached 720p reviews. Each exported round 1, imported that `.ica`, opened it in the editor, and added one agent. Both runs were clean, with no Flutter errors. Haven opened as Attack. Sunset opened as Defense, which is the side read at the barrier. The open from the snapshots button took 1.1 s on Haven and 1.0 s on Sunset, and that time includes building the pages. A hand-made Haven strategy of 23 pages, opened from the library the way a player does, painted in 276 ms median and 449 ms at worst, over 5 runs. A 5 second interval is not needed.
+
+720p and 1080p were compared at the same time after the barrier, nearest icon to nearest icon. A pair farther than 80 Icarus units was left unmatched. Haven matched 1520 icons across 567 steps, median 3.04 units, 90th percentile 9.25, with 114 left unmatched. Sunset matched 2131 across 704 steps, median 1.72, 90th percentile 6.55, with 127 unmatched. This says the two resolutions put icons in similar places. It does not say the icon is the same player.
+
+A side is inferred only when at least 3 allies sit within 400 ms of the barrier. Haven 720 read attack on rounds 1, 2 and 7 through 12, and defense on round 14. Round 13 did not have 3 allies, so the swap is the first known side after round 12, not a reading of round 13 itself. Most of the second half had no side. Haven 1080 agreed through round 23 and then read attack on round 24. Sunset, at both heights, read defense through round 12 where a side existed, attack from round 16 or 17, and defense again on round 24. The asked check was one swap, between rounds 12 and 13. None of the four videos produced that pair. The first half and the second half do point opposite ways when a side exists, and round 24 on Sunset and on Haven 1080 points back the wrong way.
 
 ## M2c, speakers
 
-Diarization did not run. There is no agreed download of the pyannote model, and the stage refuses to fetch one. With no Hugging Face token the analysis records `diarization.status` as `skipped` and `reason` as `no-token`, and adds a warning. A token in the environment still does not download the model. The warning then says the model is missing. Lines keep a null speaker.
+Diarization did not run. There is no agreed download of the pyannote model, and the stage refuses to fetch one. With no Hugging Face token the analysis records `diarization.status` as `skipped` and `reason` as `no-token`. A token in the environment still does not download the model. Lines keep a null speaker. Voice profiles were not written. Forget voices still deletes `%LOCALAPPDATA%\IcarusPango\voices`.
 
-`assign_speakers` is tested. The largest overlapping turn would name a line, and a line with no overlap stays blank. Nothing in this pass produced turns, so that rule was not applied to a VOD.
+Eight frames from the Haven 720 video, spread from about 1:38 to 38:20, were looked at during comms. The bottom left names the watched player, MunZi or Grotz, with SWITCH PLAYER under it. One buy-phase frame also shows a broadcast chat line. No frame showed a talking-name chip, so no on-screen name was attached to a speaker.
 
-No full-frame sample in the repo shows VALORANT's talking-name chip. The census notes describe SWITCH PLAYER and a broadcast chat tag. On-screen names were not read. Voice profiles are a folder at `%LOCALAPPDATA%\IcarusPango\voices`. Forget voices deletes it. The folder was empty because no profile was written.
-
-M1 already ran Sunset three times and got 776, 790 and 791 lines, with the rounds unchanged. This pass did not spend another hour on that. The transcribe call uses beam size 5, a VAD filter, and no conditioning on the previous text. That is the call. It is not a measured cause of the spread.
+Sunset was transcribed twice with large-v3, at 21:20Z and 22:19Z on 26 Nov, same round boundaries. The runs have 791 and 790 lines. 584 lines match within 400 ms. 128 share that window and differ in text. About 78 lines exist on only one side. The pairs are punctuation, "three" against "3", and a line that swallows the next phrase or drops it. The call is beam size 5, a VAD filter, and no conditioning on the previous text. That is the spread. It is not a wrong round boundary.

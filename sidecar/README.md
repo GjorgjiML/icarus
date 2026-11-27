@@ -9,7 +9,7 @@ or uploads data.
 ```powershell
 cd sidecar
 uv sync --extra dev                 # core + tests (no GPU deps)
-uv sync --extra dev --extra asr     # + faster-whisper (GPU via CUDA if available)
+uv sync --extra dev --extra asr --extra gpu   # + faster-whisper, and the minimap detector on CUDA 13
 uv run pango-sidecar --selftest
 uv run pytest
 ```

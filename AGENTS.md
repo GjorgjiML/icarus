@@ -65,7 +65,7 @@ fvm flutter run -d windows --dart-entrypoint-args "--hive-store-dir=$env:LOCALAP
 fvm flutter analyze
 fvm flutter test                    # all Dart tests; Pango only: fvm flutter test test/pango
 fvm dart run build_runner build --delete-conflicting-outputs
-cd sidecar; uv sync --extra dev --extra asr; uv run pytest; uv run pango-sidecar --selftest; cd ..
+cd sidecar; uv sync --extra dev --extra asr --extra gpu; uv run pytest; uv run pango-sidecar --selftest; cd ..
 '{"id":"1","method":"ping"}' | uv run --directory sidecar pango-sidecar
 ```
 Use an isolated `--hive-store-dir` for every dev run so the user's real Icarus library is never touched.

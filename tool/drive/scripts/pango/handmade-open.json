@@ -1,0 +1,129 @@
+[
+  {
+    "wait": 8
+  },
+  {
+    "tapIcon": "x",
+    "optional": true
+  },
+  {
+    "resize": [
+      1600,
+      900
+    ]
+  },
+  {
+    "newLocal": "haven",
+    "name": "Handmade {run}"
+  },
+  {
+    "wait": 4
+  },
+  {
+    "tapText": "Handmade {run}"
+  },
+  {
+    "wait": 6
+  },
+  {
+    "tapIcon": "x",
+    "optional": true
+  },
+  {
+    "addAgent": "h1-{run}",
+    "agent": "jett",
+    "at": [
+      700,
+      420
+    ]
+  },
+  {
+    "addAgent": "h2-{run}",
+    "agent": "sova",
+    "at": [
+      760,
+      460
+    ]
+  },
+  {
+    "addAgent": "h3-{run}",
+    "agent": "omen",
+    "at": [
+      820,
+      500
+    ]
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "addPage": true
+  },
+  {
+    "openFirstFrame": "Handmade {run}",
+    "runs": 5
+  },
+  {
+    "exit": 1
+  }
+]

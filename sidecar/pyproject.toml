@@ -14,6 +14,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Minimap detector on CUDA 13. onnxruntime-gpu 1.32 does not ship cublas, so nvidia-cublas is listed
+# beside the cuda and cudnn extras. Sync with --extra gpu. A later sync without that extra removes it
+# and the detector goes back to the CPU package.
+gpu = [
+  "onnxruntime-gpu[cuda,cudnn]==1.32.0; sys_platform != 'darwin'",
+  "nvidia-cublas>=13,<14; sys_platform != 'darwin'",
+]
 # ASR on NVIDIA GPU. CTranslate2 needs cuBLAS 12 and cuDNN 9 at runtime; on Windows and Linux they come from the
 # NVIDIA pip wheels (redistributable EULA, see docs/pango/THIRD_PARTY.md). asr.py registers their DLL dirs.
 asr = [
