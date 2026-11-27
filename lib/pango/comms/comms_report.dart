@@ -167,3 +167,35 @@ Future<String> writeCommsReport({
   }
   return name;
 }
+
+/// Opens [path] with the program this computer uses for that file.
+Future<void> openReportFile(String path) async {
+  if (Platform.isWindows) {
+    await Process.run('powershell', [
+      '-NoProfile',
+      '-Command',
+      'Start-Process -FilePath ${_psQuote(path)}',
+    ]);
+    return;
+  }
+  if (Platform.isMacOS) {
+    await Process.run('open', [path]);
+    return;
+  }
+  await Process.run('xdg-open', [path]);
+}
+
+String _psQuote(String value) => "'${value.replaceAll("'", "''")}'";
+
+/// Opens the folder that holds [path] and selects the file.
+Future<void> showReportFolder(String path) async {
+  if (Platform.isWindows) {
+    await Process.run('explorer.exe', ['/select,$path']);
+    return;
+  }
+  if (Platform.isMacOS) {
+    await Process.run('open', ['-R', path]);
+    return;
+  }
+  await Process.run('xdg-open', [p.dirname(path)]);
+}

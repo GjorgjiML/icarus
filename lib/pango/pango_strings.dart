@@ -91,7 +91,11 @@ abstract final class PangoStrings {
   static const exportMarkdown = 'Markdown';
   static const exportJson = 'JSON';
   static const exportPdf = 'PDF';
-  static String savedReport(String name) => 'Saved $name next to this analysis.';
+  static const saveCommsPdf = 'Save the comms PDF';
+  static const openReport = 'Open PDF';
+  static const openReportFile = 'Open';
+  static const openReportFolder = 'Open folder';
+  static String savedReport(String name) => 'Saved $name.';
   static String betterCall(String call) => 'Better: $call';
   static const anySide = 'Any side';
   static const anyIssue = 'Any issue';

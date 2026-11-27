@@ -4,9 +4,13 @@
 // the issues that came up most, and who talked. The left-hand round list
 // uses the weak-round setting for red and amber. This view filters.
 
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icarus/const/settings.dart';
+import 'package:path/path.dart' as p;
 import 'package:icarus/pango/assets/assets_controller.dart';
 import 'package:icarus/pango/comms/comms_report.dart';
 import 'package:icarus/pango/match_review/match_review_session.dart';
@@ -44,7 +48,7 @@ class _CommsDashboardState extends ConsumerState<CommsDashboard> {
   String? _issue;
   String? _speaker;
   var _worstFirst = false;
-  String? _saved;
+  String? _savedPath;
 
   MatchReviewSession get session => widget.session;
 
@@ -76,14 +80,41 @@ class _CommsDashboardState extends ConsumerState<CommsDashboard> {
   Future<void> _export(String kind) async {
     final id = session.vodId;
     if (id == null) return;
+    final dir = analysisDirFor(id);
     final name = await writeCommsReport(
-      dir: analysisDirFor(id),
+      dir: dir,
       kind: kind,
       mapName: session.map,
       rounds: session.rounds,
       comms: session.comms,
     );
-    if (mounted) setState(() => _saved = name);
+    var path = p.join(dir, name);
+    if (kind == 'pdf') {
+      final chosen = await _askPdfPath(name);
+      if (chosen != null && p.normalize(chosen) != p.normalize(path)) {
+        await File(path).copy(chosen);
+        path = chosen;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _savedPath = path);
+    await showReportFolder(path);
+  }
+
+  /// Save dialog, starting in Downloads. Null when the user cancels.
+  Future<String?> _askPdfPath(String name) async {
+    final home = Platform.environment['USERPROFILE'];
+    final downloads = home == null ? null : p.join(home, 'Downloads');
+    final chosen = await FilePicker.platform.saveFile(
+      dialogTitle: PangoStrings.saveCommsPdf,
+      fileName: name,
+      initialDirectory:
+          downloads != null && Directory(downloads).existsSync() ? downloads : null,
+      type: FileType.custom,
+      allowedExtensions: const ['pdf'],
+    );
+    if (chosen == null) return null;
+    return chosen.toLowerCase().endsWith('.pdf') ? chosen : '$chosen.pdf';
   }
 
   @override
@@ -112,11 +143,7 @@ class _CommsDashboardState extends ConsumerState<CommsDashboard> {
             ],
           ],
         ),
-        if (_saved != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(PangoStrings.savedReport(_saved!), style: muted),
-          ),
+        if (_savedPath != null) _SavedReport(path: _savedPath!, muted: muted),
         const SizedBox(height: 12),
         if (comms == null || comms.rounds.isEmpty)
           _Empty(session: session)
@@ -442,6 +469,51 @@ class _Filter extends StatelessWidget {
           DropdownMenuItem(value: choice, child: Text(label(choice))),
       ],
       onChanged: onChanged,
+    );
+  }
+}
+
+class _SavedReport extends StatelessWidget {
+  const _SavedReport({required this.path, required this.muted});
+
+  final String path;
+  final TextStyle muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final pdf = path.toLowerCase().endsWith('.pdf');
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(PangoStrings.savedReport(p.basename(path)), style: muted),
+          TextButton(
+            key: const ValueKey('pango-open-report'),
+            onPressed: () => openReportFile(path),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              alignment: Alignment.centerLeft,
+            ),
+            child: Text(path, style: muted.copyWith(decoration: TextDecoration.underline)),
+          ),
+          Row(
+            children: [
+              TextButton(
+                onPressed: () => openReportFile(path),
+                child: Text(pdf ? PangoStrings.openReport : PangoStrings.openReportFile),
+              ),
+              TextButton(
+                key: const ValueKey('pango-open-report-folder'),
+                onPressed: () => showReportFolder(path),
+                child: const Text(PangoStrings.openReportFolder),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
