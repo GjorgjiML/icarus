@@ -16,6 +16,18 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'fakes.dart';
 
 void main() {
+  test('every common video container is accepted, other files are not', () {
+    for (final name in [
+      'a.mp4', 'b.MKV', 'c.mov', 'd.webm', 'e.avi', 'f.m4v', 'g.flv', 'h.ts',
+      r'C:\VODs\scrim haven.Mp4',
+    ]) {
+      expect(isVodPath(name), isTrue, reason: name);
+    }
+    for (final name in ['match.vrf', 'notes.txt', 'clip.mp3', 'strategy.ica', 'noext']) {
+      expect(isVodPath(name), isFalse, reason: name);
+    }
+  });
+
   testWidgets('a new VOD: probe, form, Analyze, stages, then the review',
       (tester) async {
     tester.view.physicalSize = const Size(1600, 900);

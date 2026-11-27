@@ -125,6 +125,7 @@ def probe(path: str) -> dict[str, Any]:
         "width": video.get("width"),
         "height": video.get("height"),
         "fps": fps,
+        "videoCodec": video.get("codec_name"),
         "audioTracks": [
             {"index": i, "codec": s.get("codec_name"), "channels": s.get("channels"),
              "label": (s.get("tags") or {}).get("title")}

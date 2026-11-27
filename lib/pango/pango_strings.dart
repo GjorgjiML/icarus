@@ -12,7 +12,7 @@ abstract final class PangoStrings {
 
   static const dropTitle = 'Drop a match video here';
   static const dropHint =
-      'MP4, MKV, MOV or WebM. Nothing leaves this PC: the video, its audio and the transcript stay here.';
+      'MP4, MKV, MOV, WebM, AVI, M4V, FLV or TS. Nothing leaves this PC: the video, its audio and the transcript stay here.';
   static const chooseVideo = 'Choose video';
   static const chooseOther = 'Choose another video';
   static const checking = 'Reading the video';
@@ -34,6 +34,8 @@ abstract final class PangoStrings {
       'No NVIDIA GPU found, so comms will be transcribed on the CPU with a smaller model. It is slower and less accurate.';
   static String untestedResolution(int height) =>
       'Round detection was tuned on 720p and 1080p video. ${height}p is untested, so rounds may be missed.';
+  static String unevenPlayback(String codec) =>
+      'This video uses the $codec codec, which may play back unevenly. The analysis is not affected.';
   static String modelDownload(String size) =>
       'The speech model ($size) downloads once from Hugging Face and is checked before use. Nothing is uploaded.';
 

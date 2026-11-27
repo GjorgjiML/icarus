@@ -1,5 +1,12 @@
 # Kickoff prompt for Cursor — Milestone 2 (minimap model, round snapshots in Icarus, speaker labels)
 
+> **Amended 2026-11-27 by the owner: video file only, zero manual work.** Input is one video file (MP4, MKV, MOV,
+> WebM, AVI, M4V, FLV or TS) and nothing else: no `.vrf`, replay or match data, so mode A fusion and `.vrf` truth are
+> dropped. No hand labelling, correction tool or truth pass: training data is synthetic plus pseudo-labels with
+> self-training, calibration is automatic, and real-video results are proxy metrics. Speakers are clustered
+> automatically (skipped without a Hugging Face token). The amendment overrides this prompt where they conflict;
+> the agreed plan is `docs/pango/M2_PLAN.md` and SPEC §1 "M2 amendment".
+
 Paste everything below the line into Cursor Agent (project root: `C:\Users\Administrator\icaruspango`).
 
 ---

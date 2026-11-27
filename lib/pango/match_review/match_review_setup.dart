@@ -29,7 +29,13 @@ import 'package:icarus/widgets/window_chrome.dart';
 import 'package:path/path.dart' as p;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-const vodExtensions = ['mp4', 'mkv', 'mov', 'webm'];
+const vodExtensions = ['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v', 'flv', 'ts'];
+
+/// Codecs the player decodes smoothly on a typical PC; others still analyse, but may play unevenly.
+const smoothVodCodecs = {'h264', 'hevc', 'vp9', 'vp8', 'av1', 'mpeg4'};
+
+bool isVodPath(String path) =>
+    vodExtensions.contains(p.extension(path).replaceFirst('.', '').toLowerCase());
 
 /// The resolutions round detection was tuned and tested on.
 const testedVodHeights = {720, 1080};
@@ -199,8 +205,7 @@ class _MatchReviewSetupState extends ConsumerState<MatchReviewSetup> {
                 setState(() => _dragging = false);
                 final path = details.files
                     .map((f) => f.path)
-                    .where((f) => vodExtensions
-                        .contains(p.extension(f).replaceFirst('.', '').toLowerCase()))
+                    .where(isVodPath)
                     .firstOrNull;
                 if (path != null && _session == null) unawaited(_load(path));
               },
@@ -252,6 +257,7 @@ class _MatchReviewSetupState extends ConsumerState<MatchReviewSetup> {
     final height = (probe['height'] as num?)?.toInt();
     final width = (probe['width'] as num?)?.toInt();
     final duration = (probe['durationMs'] as num?)?.toInt() ?? 0;
+    final codec = probe['videoCodec'] as String?;
     final model = _model;
     final modelPresent = model?['present'] == true;
     final cuda = model?['cuda'] != false;
@@ -278,6 +284,10 @@ class _MatchReviewSetupState extends ConsumerState<MatchReviewSetup> {
         if (height != null && !testedVodHeights.contains(height)) ...[
           const SizedBox(height: 12),
           _Note(PangoStrings.untestedResolution(height)),
+        ],
+        if (codec != null && !smoothVodCodecs.contains(codec)) ...[
+          const SizedBox(height: 12),
+          _Note(PangoStrings.unevenPlayback(codec)),
         ],
         if (_error != null) ...[
           const SizedBox(height: 12),
