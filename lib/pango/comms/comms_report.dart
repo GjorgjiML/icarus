@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:icarus/pango/comms/comms_focus.dart';
 import 'package:icarus/pango/model/analysis.dart';
 import 'package:icarus/pango/pango_strings.dart';
 import 'package:path/path.dart' as p;
@@ -19,21 +20,91 @@ AnalysisRound? _roundNumbered(List<AnalysisRound> rounds, int index) {
   return null;
 }
 
+CommsFocus? _focusFor(String mapName, List<TranscriptSegment> segments) {
+  if (segments.isEmpty) return null;
+  final focus = CommsFocus(countFocus(
+    [for (final segment in segments) FocusLineIn.fromSegment(segment)],
+    FocusLexicon.forMap(mapName),
+  ));
+  return focus.hits.isEmpty ? null : focus;
+}
+
+void _writeFocus(
+  StringBuffer out,
+  String mapName,
+  List<AnalysisRound> rounds,
+  List<TranscriptSegment> segments,
+) {
+  final focus = _focusFor(mapName, segments);
+  if (focus == null) return;
+  String row(String label, FocusKind kind) {
+    final top = focus.top(kind);
+    final count = focus.count(kind);
+    return top.isEmpty ? '$label $count.' : '$label $count. $top.';
+  }
+
+  final lines = [for (final segment in segments) FocusLineIn.fromSegment(segment)];
+  final rating = rateTranscript(lines, FocusLexicon.forMap(mapName));
+  out.writeln('## ${PangoStrings.whatWeSaid}');
+  if (rating.averageRound != null) {
+    out.writeln('Call score ${rating.averageRound} of 100. ${PangoStrings.callScoreNote}');
+  }
+  out.writeln(row(PangoStrings.positions, FocusKind.position));
+  out.writeln(row(PangoStrings.abilities, FocusKind.ability));
+  out.writeln(row(PangoStrings.whereToPlay, FocusKind.play));
+  out.writeln(row(PangoStrings.agentAndPlace, FocusKind.agent));
+  int? previousRound;
+  var firstLine = true;
+  for (final line in focus.lines()) {
+    final hit = line.first;
+    if (firstLine || hit.round != previousRound) {
+      firstLine = false;
+      previousRound = hit.round;
+      final rated = hit.round == null ? null : rating.byRound[hit.round!];
+      if (rated != null) {
+        final number = _roundNumbered(rounds, hit.round!)?.number ?? hit.round! + 1;
+        out.writeln(
+            '${PangoStrings.round(number)} score ${rated.score}. ${rated.parts}.');
+      }
+    }
+    final number = hit.round == null
+        ? null
+        : _roundNumbered(rounds, hit.round!)?.number ?? hit.round! + 1;
+    final where =
+        number == null ? PangoStrings.betweenRounds : PangoStrings.round(number);
+    final labels = line.map((item) => item.label).join(', ');
+    out.writeln('- $where: "${hit.quote}" ($labels)');
+  }
+  out.writeln();
+}
+
 String commsMarkdown({
   required String mapName,
   required List<AnalysisRound> rounds,
   required Comms? comms,
+  List<TranscriptSegment> segments = const [],
 }) {
   final b = StringBuffer()..writeln('# Comms · $mapName')..writeln();
+  _writeFocus(b, mapName, rounds, segments);
+  final rating = segments.isEmpty
+      ? null
+      : rateTranscript(
+          [for (final segment in segments) FocusLineIn.fromSegment(segment)],
+          FocusLexicon.forMap(mapName),
+        );
   final rollup = comms?.match;
   if (comms == null) {
     b.writeln(PangoStrings.commsNotScored);
     return b.toString();
   }
   b.writeln('Status: ${comms.status}.');
+  if (rating?.averageRound != null) {
+    b.writeln('Average ${rating!.averageRound}.');
+  }
   if (rollup?.averageScore != null) {
+    final label = rating?.averageRound != null ? 'Model average' : 'Average';
     b.writeln(
-        'Average ${rollup!.averageScore}. ${rollup.roundsScored} rounds scored, ${rollup.roundsFailed} failed.');
+        '$label ${rollup!.averageScore}. ${rollup.roundsScored} rounds scored, ${rollup.roundsFailed} failed.');
   }
   if (rollup != null && rollup.coach.isNotEmpty) {
     b.writeln();
@@ -52,7 +123,13 @@ String commsMarkdown({
     final number = _roundNumbered(rounds, scored.round)?.number ?? scored.round + 1;
     b.writeln();
     b.writeln('## ${PangoStrings.round(number)}');
-    if (scored.score != null) b.writeln('Score ${scored.score}.');
+    final rated = rating?.byRound[scored.round];
+    if (rated != null) {
+      b.writeln('Score ${rated.score}. ${rated.parts}.');
+      if (scored.score != null) b.writeln('Model score ${scored.score}.');
+    } else if (scored.score != null) {
+      b.writeln('Score ${scored.score}.');
+    }
     if (scored.summary != null) b.writeln(scored.summary);
     if (scored.takeaway != null) b.writeln('Takeaway: ${scored.takeaway}');
     for (final issue in scored.issues) {
@@ -75,9 +152,26 @@ Map<String, dynamic> commsJson({
   required String mapName,
   required List<AnalysisRound> rounds,
   required Comms? comms,
-}) =>
-    {
+  List<TranscriptSegment> segments = const [],
+}) {
+  final focus = _focusFor(mapName, segments);
+  return {
       'map': mapName,
+      if (focus != null)
+        'calls': {
+          'positions': focus.count(FocusKind.position),
+          'abilities': focus.count(FocusKind.ability),
+          'whereToPlay': focus.count(FocusKind.play),
+          'agentAndPlace': focus.count(FocusKind.agent),
+          'topPositions': focus.top(FocusKind.position),
+          'topAbilities': focus.top(FocusKind.ability),
+          'topPlays': focus.top(FocusKind.play),
+          'topAgents': focus.top(FocusKind.agent),
+          'callScore': rateTranscript(
+            [for (final segment in segments) FocusLineIn.fromSegment(segment)],
+            FocusLexicon.forMap(mapName),
+          ).averageRound,
+        },
       'status': comms?.status,
       'promptVersion': comms?.promptVersion,
       'averageScore': comms?.match?.averageScore,
@@ -118,6 +212,7 @@ Map<String, dynamic> commsJson({
           }
       ],
     };
+}
 
 String _latin1(String text) =>
     text.replaceAll(RegExp(r'[^\x00-\xFF]'), '?');
@@ -126,9 +221,11 @@ Future<Uint8List> commsPdf({
   required String mapName,
   required List<AnalysisRound> rounds,
   required Comms? comms,
+  List<TranscriptSegment> segments = const [],
 }) async {
   final doc = pw.Document();
-  final text = commsMarkdown(mapName: mapName, rounds: rounds, comms: comms);
+  final text = commsMarkdown(
+      mapName: mapName, rounds: rounds, comms: comms, segments: segments);
   doc.addPage(pw.MultiPage(
     build: (context) => [
       for (final line in text.split('\n'))
@@ -148,20 +245,28 @@ Future<String> writeCommsReport({
   required String mapName,
   required List<AnalysisRound> rounds,
   required Comms? comms,
+  List<TranscriptSegment> segments = const [],
 }) async {
   await Directory(dir).create(recursive: true);
   final name = 'comms-report.$kind';
   final file = File(p.join(dir, name));
   switch (kind) {
     case 'md':
-      await file.writeAsString(
-          commsMarkdown(mapName: mapName, rounds: rounds, comms: comms));
+      await file.writeAsString(commsMarkdown(
+          mapName: mapName, rounds: rounds, comms: comms, segments: segments));
     case 'json':
       await file.writeAsString(const JsonEncoder.withIndent('  ').convert(
-          commsJson(mapName: mapName, rounds: rounds, comms: comms)));
+          commsJson(
+              mapName: mapName,
+              rounds: rounds,
+              comms: comms,
+              segments: segments)));
     case 'pdf':
       await file.writeAsBytes(await commsPdf(
-          mapName: mapName, rounds: rounds, comms: comms));
+          mapName: mapName,
+          rounds: rounds,
+          comms: comms,
+          segments: segments));
     default:
       throw ArgumentError(kind);
   }

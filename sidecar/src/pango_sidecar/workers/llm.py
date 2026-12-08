@@ -41,7 +41,9 @@ def _send(out: TextIO, payload: dict[str, Any]) -> None:
 
 
 def load(path: str, n_ctx: int, gpu_layers: int, seed: int):
-    if gpu_layers != 0:
+    # The Vulkan build (Ryzen and Intel graphics) loads vulkan-1.dll from the driver.
+    # CUDA DLL registration is only for the NVIDIA wheel.
+    if gpu_layers != 0 and os.environ.get("PANGO_LLM_BACKEND") != "vulkan":
         from pango_sidecar.pipeline.asr import register_cuda_dlls
 
         register_cuda_dlls()

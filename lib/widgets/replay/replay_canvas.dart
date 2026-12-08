@@ -41,16 +41,12 @@ class ReplayCanvas extends ConsumerStatefulWidget {
     required this.drawing,
     required this.map,
     required this.reservedRight,
-    this.agentOpacity,
   });
 
   final ReplayPlayback playback;
   final ReplayDrawing drawing;
   final MapValue map;
   final double reservedRight;
-
-  /// Extra fade per placed-agent id. 1 leaves the icon as the replay draws it.
-  final double Function(String agentId)? agentOpacity;
 
   @override
   ConsumerState<ReplayCanvas> createState() => _ReplayCanvasState();
@@ -485,13 +481,10 @@ class _ReplayCanvasState extends ConsumerState<ReplayCanvas>
                       if (placed is PlacedAgentNode && placed.id == watchedId)
                         placed,
                   ];
-                  double opacityOf(PlacedWidget placed) {
-                    final watched = watchedId == null || placed.id == watchedId
-                        ? 1.0
-                        : _othersOpacity;
-                    final extra = widget.agentOpacity?.call(placed.id) ?? 1.0;
-                    return watched * extra;
-                  }
+                  double opacityOf(PlacedWidget placed) =>
+                      watchedId == null || placed.id == watchedId
+                          ? 1
+                          : _othersOpacity;
                   final revealedMap = Stack(
                     children: [
                       Positioned(

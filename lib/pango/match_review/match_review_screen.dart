@@ -14,8 +14,8 @@ import 'package:icarus/const/maps.dart';
 import 'package:icarus/const/settings.dart';
 import 'package:icarus/pango/assets/assets_controller.dart';
 import 'package:icarus/pango/comms/comms_dashboard.dart';
+import 'package:icarus/pango/comms/comms_focus.dart';
 import 'package:icarus/pango/match_review/match_review_session.dart';
-import 'package:icarus/pango/match_review/snapshot_panel.dart';
 import 'package:icarus/pango/match_review/vod_player.dart';
 import 'package:icarus/pango/model/analysis.dart';
 import 'package:icarus/pango/pango_strings.dart';
@@ -200,8 +200,6 @@ class _MatchReviewScreenState extends State<MatchReviewScreen> {
                               center: _center,
                               onVideo: () =>
                                   setState(() => _center = _Center.video),
-                              onSnapshots: () =>
-                                  setState(() => _center = _Center.snapshots),
                               onComms: () =>
                                   setState(() => _center = _Center.comms),
                             ),
@@ -210,28 +208,11 @@ class _MatchReviewScreenState extends State<MatchReviewScreen> {
                                   ? CommsDashboard(
                                       session: _session,
                                       onSelectRound: _seekRound,
+                                      onSeek: (ms) => _player.seek(ms),
                                     )
                                   : ColoredBox(
                                       color: Colors.black,
-                                      child: Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          Offstage(
-                                            offstage:
-                                                _center != _Center.video,
-                                            child: _player.view(),
-                                          ),
-                                          if (_center == _Center.snapshots &&
-                                              _round != null)
-                                            SnapshotPanel(
-                                              key: ValueKey(_session
-                                                  .rounds[_round!].index),
-                                              session: _session,
-                                              player: _player,
-                                              round: _session.rounds[_round!],
-                                            ),
-                                        ],
-                                      ),
+                                      child: _player.view(),
                                     ),
                             ),
                             ValueListenableBuilder<int>(
@@ -458,7 +439,7 @@ class _RunBannerState extends State<RunBanner> {
   }
 }
 
-enum _Center { video, snapshots, comms }
+enum _Center { video, comms }
 
 class _RoundList extends StatelessWidget {
   const _RoundList({
@@ -500,13 +481,23 @@ class _RoundList extends StatelessWidget {
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                   itemCount: rounds.length,
-                  itemBuilder: (context, i) => RoundRow(
-                    round: rounds[i],
-                    score: session.commsFor(rounds[i].index)?.score,
-                    weakScore: weakScore,
-                    selected: i == selected,
-                    onTap: () => onSelect(i),
-                  ),
+                  itemBuilder: (context, i) {
+                    final rating = session.callRating();
+                    final index = rounds[i].index;
+                    return RoundRow(
+                      round: rounds[i],
+                      score: shownRoundScore(
+                        rating,
+                        hasTranscript: session.segments.isNotEmpty,
+                        roundIndex: index,
+                        modelScore: session.commsFor(index)?.score,
+                      ),
+                      scoreTip: rating.byRound[index]?.parts,
+                      weakScore: weakScore,
+                      selected: i == selected,
+                      onTap: () => onSelect(i),
+                    );
+                  },
                 ),
         ),
         if (session.warnings.isNotEmpty)
@@ -567,11 +558,15 @@ class RoundRow extends StatefulWidget {
     required this.selected,
     required this.onTap,
     this.score,
+    this.scoreTip,
     this.weakScore = 50,
   });
 
   final AnalysisRound round;
   final int? score;
+
+  /// Why the call score landed where it did.
+  final String? scoreTip;
   final int weakScore;
   final bool selected;
   final VoidCallback onTap;
@@ -656,12 +651,15 @@ class _RoundRowState extends State<RoundRow> {
                 const SizedBox(width: 8),
               ],
               if (widget.score != null) ...[
-                Text(
-                  '${widget.score}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: commsScoreColor(widget.score, widget.weakScore),
+                Tooltip(
+                  message: widget.scoreTip ?? '${widget.score}',
+                  child: Text(
+                    '${widget.score}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: commsScoreColor(widget.score, widget.weakScore),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1145,13 +1143,11 @@ class _CenterSwitch extends StatelessWidget {
   const _CenterSwitch({
     required this.center,
     required this.onVideo,
-    required this.onSnapshots,
     required this.onComms,
   });
 
   final _Center center;
   final VoidCallback onVideo;
-  final VoidCallback onSnapshots;
   final VoidCallback onComms;
 
   @override
@@ -1164,11 +1160,6 @@ class _CenterSwitch extends StatelessWidget {
             key: const ValueKey('pango-show-video'),
             onPressed: center == _Center.video ? null : onVideo,
             child: const Text(PangoStrings.video),
-          ),
-          TextButton(
-            key: const ValueKey('pango-show-snapshots'),
-            onPressed: center == _Center.snapshots ? null : onSnapshots,
-            child: const Text(PangoStrings.snapshots),
           ),
           TextButton(
             key: const ValueKey('pango-show-comms'),

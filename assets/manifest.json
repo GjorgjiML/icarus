@@ -164,21 +164,6 @@
    ]
   },
   {
-   "id": "minimap-centernet",
-   "title": "Minimap detector 0.1.1",
-   "kind": "minimap",
-   "priority": 5,
-   "licence": "Apache-2.0 (trained by Pango)",
-   "required_for": ["positions"],
-   "gpu_tier": ["high", "mid", "low"],
-   "dir": "models/minimap/minimap-centernet-0.1.1",
-   "note": "No host yet: the weights were trained on the reference PC. A url goes here once the owner publishes them.",
-   "files": [
-    {"name": "model.onnx", "url": null, "size": 7427668, "sha256": "53985c8de9a8fc83ff290b631808697c559fa7bf8c4a6ed2969b38097ba44fdd"},
-    {"name": "manifest.json", "url": null, "size": 662, "sha256": "0409d47e4e0a95c7657143a22e84a6811f3b531563ed32a7d0cf7872ffe5bff4"}
-   ]
-  },
-  {
    "id": "pyannote-community-1",
    "title": "pyannote speaker-diarization-community-1",
    "kind": "pyannote",

@@ -51,7 +51,6 @@ abstract final class PangoStrings {
 
   static const stageIngest = 'Read the video';
   static const stageRounds = 'Find the rounds';
-  static const stageMinimap = 'Read the minimap';
   static const stageAudio = 'Find the comms track';
   static const stageModel = 'Load the speech model';
   static const stageAsr = 'Transcribe the comms';
@@ -77,8 +76,21 @@ abstract final class PangoStrings {
   static const pause = 'Pause (Space)';
 
   static const video = 'Video';
-  static const snapshots = 'Snapshots';
   static const commsDashboard = 'Comms';
+  static const whatWeSaid = 'What the team said';
+  static const focusNote =
+      'Counted from the words in the transcript. A position is a callout or a site. An ability is utility by name. Where to play is a plan, such as default or play A.';
+  static const callScoreNote =
+      'The score is out of 100. Where to play is worth 40, positions 30, an agent on a place 15, and abilities 15. A couple of calls fill a part. Repeating a call does not raise it further.';
+  static const positions = 'Positions';
+  static const abilities = 'Abilities';
+  static const whereToPlay = 'Where to play';
+  static const agentAndPlace = 'Agent and place';
+  static const focusEmpty =
+      'No position, ability, or play call in this transcript.';
+  static const focusFilterEmpty = 'Nothing in this filter.';
+  static const allCalls = 'All';
+  static const betweenRounds = 'Between rounds';
   static const scoreComms = 'Score comms';
   static const commsNotScored = 'Comms have not been scored.';
   static const commsQueued =
@@ -125,14 +137,6 @@ abstract final class PangoStrings {
         'leadership' => 'Leadership',
         _ => type,
       };
-  static const noPositions =
-      'No positions for this video yet. They appear after the minimap stage, and only when this map has an accepted calibration.';
-  static const previousStep = 'Previous step';
-  static const nextStep = 'Next step';
-  static const exportRound = 'Export round';
-  static const exportMatch = 'Export match';
-  static const openInIcarus = 'Open in Icarus';
-  static const exportFailed = 'Could not save this round.';
   static const forgetVoices = 'Forget voices';
 
   // Downloads
@@ -166,7 +170,9 @@ abstract final class PangoStrings {
   static String gpuLine(String name, int gb) =>
       '$name, $gb GB. Picks suit GPUs with ${gb >= 6 ? '6 GB or more' : '3 to 6 GB'}.';
   static const noGpuLine =
-      'No NVIDIA GPU found. Picks run on the CPU, which is slower.';
+      'No graphics chip was found. Transcription and the comms model run on the processor, which is slower.';
+  static String graphicsLine(String name) =>
+      '$name. The comms model runs on this chip. Transcription runs on the processor, with the small speech model.';
   static const setupNeeded =
       'The analysis engine needs uv and its Python packages first. They come from pinned sources and install into the sidecar folder.';
   static const storage = 'Storage';

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from pango_sidecar.assets import manifest as M
-from pango_sidecar.pipeline import asr, diarize, minimap_model
+from pango_sidecar.pipeline import asr, diarize
 
 REPO = Path(__file__).resolve().parents[2]
 ASSETS = M.load(REPO / "assets" / "manifest.json")
@@ -37,14 +37,6 @@ def test_pyannote_entry_matches_diarize_pins() -> None:
         assert f.url == f"https://huggingface.co/{diarize.REPO}/resolve/{diarize.REVISION}/{f.name}"
 
 
-def test_minimap_entry_matches_the_detector_pin() -> None:
-    a = _by_id("minimap-centernet")
-    onnx = next(f for f in a.files if f.name == "model.onnx")
-    assert onnx.sha256 == minimap_model.PIN["sha256"]
-    assert a.dir == f"models/minimap/{minimap_model.PIN['name']}-{minimap_model.PIN['version']}"
-    assert not a.downloadable
-
-
 def test_ffmpeg_entry_matches_the_build_script() -> None:
     script = (REPO / "scripts" / "fetch_ffmpeg.ps1").read_text(encoding="utf-8")
     url = re.search(r'\$FfmpegUrl = "([^"]+)"', script).group(1)
@@ -68,8 +60,8 @@ def test_every_download_is_pinned_and_large_files_are_hashed() -> None:
 
 
 def test_licences_tiers_and_priority_order() -> None:
-    # uv, then the Python packages, then ffmpeg, Whisper, the LLM, the detector, then extras.
-    order = {"tool": {0, 2}, "env": {1}, "whisper": {3}, "llm": {4}, "minimap": {5}, "pyannote": {6},
+    # uv, then the Python packages, then ffmpeg, Whisper, the LLM, then extras.
+    order = {"tool": {0, 2}, "env": {1}, "whisper": {3}, "llm": {4}, "pyannote": {6},
              "game-assets": {6}}
     for a in ASSETS:
         assert a.licence

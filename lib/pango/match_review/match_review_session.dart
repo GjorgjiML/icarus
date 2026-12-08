@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:icarus/pango/comms/comms_focus.dart';
 import 'package:icarus/pango/model/analysis.dart';
 import 'package:icarus/pango/model/vod_id.dart';
 import 'package:icarus/pango/pango_strings.dart';
@@ -30,7 +31,6 @@ Future<String?> existingPlaybackCopy(String vodPath, {String? root}) async {
 const analysisStages = [
   'ingest',
   'rounds',
-  'minimap',
   'audio',
   'model',
   'asr',
@@ -41,7 +41,6 @@ const analysisStages = [
 String stageLabel(String stage) => switch (stage) {
       'ingest' => PangoStrings.stageIngest,
       'rounds' => PangoStrings.stageRounds,
-      'minimap' => PangoStrings.stageMinimap,
       'audio' => PangoStrings.stageAudio,
       'model' => PangoStrings.stageModel,
       'asr' => PangoStrings.stageAsr,
@@ -102,9 +101,8 @@ class MatchReviewSession extends ChangeNotifier {
 
   List<AnalysisRound> rounds = [];
   List<AnalysisPlayer> players = const [];
-  AnalysisPositions? positions;
 
-  /// sha256 id of the VOD, once an analysis exists. The icrp sits beside it.
+  /// sha256 id of the VOD, once an analysis exists.
   String? vodId;
 
   /// Every line so far, sorted by start.
@@ -135,6 +133,31 @@ class MatchReviewSession extends ChangeNotifier {
 
   /// Whether the run has got as far as knowing the rounds.
   bool get hasRounds => rounds.isNotEmpty;
+
+  CallRating? _callRating;
+  var _callSeen = -1;
+  var _callTail = '';
+  var _callMap = '';
+
+  /// Call score for every round that has a transcript line. Cached until the
+  /// transcript or the map changes. Playback rebuilds the screen often.
+  CallRating callRating() {
+    final tail = segments.isEmpty ? '' : '${segments.last.id}|${segments.last.text}';
+    if (_callRating != null &&
+        _callSeen == segments.length &&
+        _callTail == tail &&
+        _callMap == map) {
+      return _callRating!;
+    }
+    _callSeen = segments.length;
+    _callTail = tail;
+    _callMap = map;
+    _callRating = rateTranscript(
+      [for (final segment in segments) FocusLineIn.fromSegment(segment)],
+      FocusLexicon.forMap(map),
+    );
+    return _callRating!;
+  }
 
   /// The lines of round [index].
   List<TranscriptSegment> segmentsFor(int index) => [
@@ -283,7 +306,6 @@ class MatchReviewSession extends ChangeNotifier {
   void _apply(Analysis analysis) {
     vodId = analysis.vod.id;
     players = analysis.players;
-    positions = analysis.positions;
     rounds = [...analysis.rounds]
       ..sort((a, b) => a.vodStartMs.compareTo(b.vodStartMs));
     segments = [...analysis.segments]

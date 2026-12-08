@@ -119,10 +119,12 @@ class _DownloadsPanelState extends ConsumerState<DownloadsPanel> {
               children: [
                 if (status != null)
                   Text(
-                    status.gpuName != null
-                        ? PangoStrings.gpuLine(
-                            status.gpuName!, ((status.gpuTotalMb ?? 0) / 1024).round())
-                        : PangoStrings.noGpuLine,
+                    status.backend == 'vulkan' && status.gpuName != null
+                        ? PangoStrings.graphicsLine(status.gpuName!)
+                        : status.gpuName != null
+                            ? PangoStrings.gpuLine(status.gpuName!,
+                                ((status.gpuTotalMb ?? 0) / 1024).round())
+                            : PangoStrings.noGpuLine,
                     style: muted,
                   ),
                 if (state.phase == AssetsPhase.needsSetup ||

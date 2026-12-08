@@ -14,8 +14,6 @@ carry the `Icarus Pango addition — Apache-2.0` header and are not listed here.
 | `lib/main.dart` | Calls `MediaKit.ensureInitialized()` at startup (not on web). Two lines. | M1 |
 | `lib/widgets/library_title_strip.dart` | The Replays tab gets a "Review a match" button (`ReviewMatchButton`) beside Add replay. One import, three lines. | M1 |
 | `lib/widgets/replay/replay_library_content.dart` | The Replays tab shows analyzed videos above the replay grid (`VodHistoryStrip`). One import, the grid sits under that row. | M2 |
-| `lib/replay/replay_playback.dart` | `hideCones()` draws agents without a view cone. Snapshot positions have no aim. | M2b |
-| `lib/widgets/replay/replay_canvas.dart` | Optional `agentOpacity` so a low-confidence icon can be drawn faint. | M2b |
 | `lib/main.dart` | After the first frame, starts the Pango asset check (`assetsControllerProvider.startOnLaunch`). Not on web or in drive runs. One import, two lines. | M3 |
 | `lib/widgets/library_title_strip.dart` | Shows the AI downloads pill (`DownloadsPill`) beside What's new. One import, two lines. | M3 |
 | `lib/widgets/settings_tab.dart` | Adds one Match Review card (`PangoSettingsSection`): comms model, weak round score, downloads. Not on web. Three imports, one card. | M3 |

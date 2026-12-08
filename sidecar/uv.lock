@@ -14,6 +14,12 @@ supported-markers = [
 conflicts = [[
     { package = "pango-sidecar", extra = "llm" },
     { package = "pango-sidecar", extra = "llm-cpu" },
+], [
+    { package = "pango-sidecar", extra = "llm" },
+    { package = "pango-sidecar", extra = "llm-vulkan" },
+], [
+    { package = "pango-sidecar", extra = "llm-cpu" },
+    { package = "pango-sidecar", extra = "llm-vulkan" },
 ]]
 
 [[package]]
@@ -620,10 +626,10 @@ resolution-markers = [
     "platform_machine == 'arm64' and sys_platform == 'darwin'",
 ]
 dependencies = [
-    { name = "diskcache" },
-    { name = "jinja2" },
-    { name = "numpy" },
-    { name = "typing-extensions" },
+    { name = "diskcache", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra != 'extra-13-pango-sidecar-llm') or extra == 'extra-13-pango-sidecar-llm-cpu' or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-vulkan')" },
+    { name = "jinja2", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra != 'extra-13-pango-sidecar-llm') or extra == 'extra-13-pango-sidecar-llm-cpu' or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-vulkan')" },
+    { name = "numpy", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra != 'extra-13-pango-sidecar-llm') or extra == 'extra-13-pango-sidecar-llm-cpu' or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-vulkan')" },
+    { name = "typing-extensions", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra != 'extra-13-pango-sidecar-llm') or extra == 'extra-13-pango-sidecar-llm-cpu' or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-vulkan')" },
 ]
 wheels = [
     { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-linux_riscv64.whl", hash = "sha256:49b11462dc5e907afc15beba20be23c0df4e7263faedcc381e2a9ddd63f5d27e" },
@@ -653,6 +659,25 @@ dependencies = [
 wheels = [
     { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu124/llama_cpp_python-0.3.36-py3-none-manylinux_2_35_x86_64.whl", hash = "sha256:3d53f94464d8d69028d993033d6120439c994108c04375a46205bd1935bc30ad" },
     { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu124/llama_cpp_python-0.3.36-py3-none-win_amd64.whl", hash = "sha256:7086b98420cf9cca5e3f14181edc4332038bfb0a0e380370a693806bb527911f" },
+]
+
+[[package]]
+name = "llama-cpp-python"
+version = "0.3.36"
+source = { registry = "https://abetlen.github.io/llama-cpp-python/whl/vulkan" }
+resolution-markers = [
+    "sys_platform == 'win32'",
+    "sys_platform == 'linux'",
+]
+dependencies = [
+    { name = "diskcache", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { name = "jinja2", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { name = "numpy", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { name = "typing-extensions", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+wheels = [
+    { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-vulkan/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:00eeeb1771c2ddad42c65b662372e5785caef930c7b03a054169207c474478f7" },
+    { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-vulkan/llama_cpp_python-0.3.36-py3-none-win_amd64.whl", hash = "sha256:b3d58d70e9fa6216f3d1919bb6141a98eb22eb889e14a44d080dd250e969fab4" },
 ]
 
 [[package]]
@@ -1362,13 +1387,17 @@ gpu = [
     { name = "onnxruntime-gpu", extra = ["cuda", "cudnn"], marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 llm = [
-    { name = "llama-cpp-python", version = "0.3.36", source = { registry = "https://abetlen.github.io/llama-cpp-python/whl/cu124" }, marker = "(sys_platform == 'linux' and extra == 'extra-13-pango-sidecar-llm') or (sys_platform == 'win32' and extra == 'extra-13-pango-sidecar-llm') or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-cpu')" },
-    { name = "llama-cpp-python", version = "0.3.36", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-13-pango-sidecar-llm') or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-cpu')" },
+    { name = "llama-cpp-python", version = "0.3.36", source = { registry = "https://abetlen.github.io/llama-cpp-python/whl/cu124" }, marker = "(sys_platform == 'linux' and extra == 'extra-13-pango-sidecar-llm') or (sys_platform == 'win32' and extra == 'extra-13-pango-sidecar-llm') or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-cpu') or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-vulkan') or (extra == 'extra-13-pango-sidecar-llm-cpu' and extra == 'extra-13-pango-sidecar-llm-vulkan')" },
+    { name = "llama-cpp-python", version = "0.3.36", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-13-pango-sidecar-llm') or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-cpu') or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-vulkan') or (extra == 'extra-13-pango-sidecar-llm-cpu' and extra == 'extra-13-pango-sidecar-llm-vulkan')" },
     { name = "nvidia-cublas-cu12", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
     { name = "nvidia-cuda-runtime-cu12", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 llm-cpu = [
     { name = "llama-cpp-python", version = "0.3.36", source = { registry = "https://abetlen.github.io/llama-cpp-python/whl/cpu" } },
+]
+llm-vulkan = [
+    { name = "llama-cpp-python", version = "0.3.36", source = { registry = "https://abetlen.github.io/llama-cpp-python/whl/cpu" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra != 'extra-13-pango-sidecar-llm' and extra != 'extra-13-pango-sidecar-llm-cpu') or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-cpu') or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-vulkan') or (extra == 'extra-13-pango-sidecar-llm-cpu' and extra == 'extra-13-pango-sidecar-llm-vulkan')" },
+    { name = "llama-cpp-python", version = "0.3.36", source = { registry = "https://abetlen.github.io/llama-cpp-python/whl/vulkan" }, marker = "(sys_platform == 'linux' and extra != 'extra-13-pango-sidecar-llm' and extra != 'extra-13-pango-sidecar-llm-cpu') or (sys_platform == 'win32' and extra != 'extra-13-pango-sidecar-llm' and extra != 'extra-13-pango-sidecar-llm-cpu') or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-cpu') or (extra == 'extra-13-pango-sidecar-llm' and extra == 'extra-13-pango-sidecar-llm-vulkan') or (extra == 'extra-13-pango-sidecar-llm-cpu' and extra == 'extra-13-pango-sidecar-llm-vulkan')" },
 ]
 separate = [
     { name = "demucs" },
@@ -1379,7 +1408,9 @@ requires-dist = [
     { name = "demucs", marker = "extra == 'separate'", specifier = ">=4.1" },
     { name = "faster-whisper", marker = "extra == 'asr'", specifier = ">=1.2" },
     { name = "llama-cpp-python", marker = "sys_platform == 'darwin' and extra == 'llm'", specifier = "==0.3.36" },
+    { name = "llama-cpp-python", marker = "sys_platform == 'darwin' and extra == 'llm-vulkan'", specifier = "==0.3.36", index = "https://abetlen.github.io/llama-cpp-python/whl/cpu", conflict = { package = "pango-sidecar", extra = "llm-vulkan" } },
     { name = "llama-cpp-python", marker = "sys_platform != 'darwin' and extra == 'llm'", specifier = "==0.3.36", index = "https://abetlen.github.io/llama-cpp-python/whl/cu124", conflict = { package = "pango-sidecar", extra = "llm" } },
+    { name = "llama-cpp-python", marker = "sys_platform != 'darwin' and extra == 'llm-vulkan'", specifier = "==0.3.36", index = "https://abetlen.github.io/llama-cpp-python/whl/vulkan", conflict = { package = "pango-sidecar", extra = "llm-vulkan" } },
     { name = "llama-cpp-python", marker = "extra == 'llm-cpu'", specifier = "==0.3.36", index = "https://abetlen.github.io/llama-cpp-python/whl/cpu", conflict = { package = "pango-sidecar", extra = "llm-cpu" } },
     { name = "numpy", specifier = ">=2.0" },
     { name = "nvidia-cublas", marker = "sys_platform != 'darwin' and extra == 'gpu'", specifier = ">=13,<14" },
@@ -1402,7 +1433,7 @@ requires-dist = [
     { name = "torchaudio", marker = "sys_platform != 'darwin' and extra == 'diarize'", index = "https://download.pytorch.org/whl/cu128" },
     { name = "whisperx", marker = "extra == 'align'", specifier = ">=3.8" },
 ]
-provides-extras = ["gpu", "asr", "align", "diarize", "separate", "llm", "llm-cpu", "dev"]
+provides-extras = ["gpu", "asr", "align", "diarize", "separate", "llm", "llm-cpu", "llm-vulkan", "dev"]
 
 [[package]]
 name = "pillow"

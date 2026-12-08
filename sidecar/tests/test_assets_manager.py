@@ -172,6 +172,12 @@ def test_tiers_follow_total_vram() -> None:
     assert hardware.tier_for(hardware.Gpu("x", 2048, 2000, "1")) == "low"
     assert hardware.tier_for(hardware.Gpu("x", 4096, 100, "1")) == "mid"
     assert hardware.tier_for(hardware.Gpu("x", 8192, 1000, "1")) == "high"
+    assert hardware.tier_for(hardware.Gpu("Radeon", 8192, 8192, "vulkan", kind="vulkan")) == "low"
+    assert hardware.pick_adapter([
+        {"Name": "Microsoft Basic Display Adapter", "AdapterRAM": 0},
+        {"Name": "AMD Radeon(TM) Graphics", "AdapterRAM": 512 * 1024 * 1024},
+    ]) == ("AMD Radeon(TM) Graphics", 512)
+    assert hardware.pick_adapter([{"Name": "Microsoft Remote Display Adapter", "AdapterRAM": 0}]) is None
 
 
 # Manager

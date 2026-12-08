@@ -12,6 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icarus/const/settings.dart';
 import 'package:path/path.dart' as p;
 import 'package:icarus/pango/assets/assets_controller.dart';
+import 'package:icarus/pango/comms/comms_focus.dart';
+import 'package:icarus/pango/comms/comms_focus_view.dart';
 import 'package:icarus/pango/comms/comms_report.dart';
 import 'package:icarus/pango/match_review/match_review_session.dart';
 import 'package:icarus/pango/model/analysis.dart';
@@ -32,12 +34,16 @@ class CommsDashboard extends ConsumerStatefulWidget {
     super.key,
     required this.session,
     required this.onSelectRound,
+    this.onSeek,
   });
 
   final MatchReviewSession session;
 
   /// Index into [MatchReviewSession.rounds], the same index the round list uses.
   final ValueChanged<int> onSelectRound;
+
+  /// Seek the video to a transcript line, in milliseconds.
+  final ValueChanged<int>? onSeek;
 
   @override
   ConsumerState<CommsDashboard> createState() => _CommsDashboardState();
@@ -65,8 +71,8 @@ class _CommsDashboardState extends ConsumerState<CommsDashboard> {
     ];
     if (_worstFirst) {
       rows.sort((a, b) {
-        final sa = session.commsFor(a.index)?.score;
-        final sb = session.commsFor(b.index)?.score;
+        final sa = _scoreOf(a.index);
+        final sb = _scoreOf(b.index);
         if (sa == null && sb == null) return a.number.compareTo(b.number);
         if (sa == null) return 1;
         if (sb == null) return -1;
@@ -76,6 +82,23 @@ class _CommsDashboardState extends ConsumerState<CommsDashboard> {
     }
     return rows;
   }
+
+  CallRating get _rating => session.callRating();
+
+  bool get _hasTranscript => session.segments.isNotEmpty;
+
+  int? _scoreOf(int index) => shownRoundScore(
+        _rating,
+        hasTranscript: _hasTranscript,
+        roundIndex: index,
+        modelScore: session.commsFor(index)?.score,
+      );
+
+  int? get _average => shownAverage(
+        _rating,
+        hasTranscript: _hasTranscript,
+        modelAverage: session.comms?.match?.averageScore,
+      );
 
   Future<void> _export(String kind) async {
     final id = session.vodId;
@@ -87,6 +110,7 @@ class _CommsDashboardState extends ConsumerState<CommsDashboard> {
       mapName: session.map,
       rounds: session.rounds,
       comms: session.comms,
+      segments: session.segments,
     );
     var path = p.join(dir, name);
     if (kind == 'pdf') {
@@ -145,6 +169,17 @@ class _CommsDashboardState extends ConsumerState<CommsDashboard> {
         ),
         if (_savedPath != null) _SavedReport(path: _savedPath!, muted: muted),
         const SizedBox(height: 12),
+        if (session.segments.isNotEmpty) ...[
+          CommsFocusView(
+            mapName: session.map,
+            segments: session.segments,
+            rounds: session.rounds,
+            rating: _rating,
+            colorFor: (score) => commsScoreColor(score, weak),
+            onSeek: widget.onSeek,
+          ),
+          const SizedBox(height: 20),
+        ],
         if (comms == null || comms.rounds.isEmpty)
           _Empty(session: session)
         else ...[
@@ -152,8 +187,8 @@ class _CommsDashboardState extends ConsumerState<CommsDashboard> {
             children: [
               _ScoreCard(
                 label: PangoStrings.average,
-                value: rollup?.averageScore?.round().toString() ?? '—',
-                color: commsScoreColor(rollup?.averageScore?.round(), weak),
+                value: _average?.toString() ?? '—',
+                color: commsScoreColor(_average, weak),
               ),
               const SizedBox(width: 8),
               _ScoreCard(
@@ -177,7 +212,7 @@ class _CommsDashboardState extends ConsumerState<CommsDashboard> {
                   Expanded(
                     child: _RoundBar(
                       round: session.rounds[i],
-                      score: session.commsFor(session.rounds[i].index)?.score,
+                      score: _scoreOf(session.rounds[i].index),
                       onTap: () => widget.onSelectRound(i),
                     ),
                   ),
@@ -278,7 +313,7 @@ class _CommsDashboardState extends ConsumerState<CommsDashboard> {
           for (final round in _shown)
             _FilteredRound(
               round: round,
-              score: session.commsFor(round.index)?.score,
+              score: _scoreOf(round.index),
               weak: weak,
               onTap: () => widget.onSelectRound(session.rounds.indexOf(round)),
             ),

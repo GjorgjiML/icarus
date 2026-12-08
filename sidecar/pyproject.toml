@@ -45,6 +45,9 @@ llm = [
   "nvidia-cublas-cu12>=12.4; sys_platform != 'darwin'",
 ]
 llm-cpu = ["llama-cpp-python==0.3.36"]
+# Comms model on a Vulkan graphics chip (Ryzen integrated graphics, Intel, AMD). Same 0.3.36 pin as the
+# other wheels. The Windows build sets GGML_NATIVE=off, so it stays on AVX2 and does not need AVX-512.
+llm-vulkan = ["llama-cpp-python==0.3.36"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
@@ -77,6 +80,11 @@ name = "llama-cpp-cpu"
 url = "https://abetlen.github.io/llama-cpp-python/whl/cpu"
 explicit = true
 
+[[tool.uv.index]]
+name = "llama-cpp-vulkan"
+url = "https://abetlen.github.io/llama-cpp-python/whl/vulkan"
+explicit = true
+
 [tool.uv.sources]
 # Direct dependencies, because uv only applies an index source to those. CUDA 12.8 on Windows and
 # Linux. macOS uses the CPU index, which is the build that index publishes for that platform.
@@ -91,11 +99,17 @@ torchaudio = [
 # Prebuilt wheels from the project's own index, so nothing compiles on the user's PC.
 llama-cpp-python = [
   { index = "llama-cpp-cu124", extra = "llm", marker = "sys_platform != 'darwin'" },
+  { index = "llama-cpp-vulkan", extra = "llm-vulkan", marker = "sys_platform != 'darwin'" },
+  { index = "llama-cpp-cpu", extra = "llm-vulkan", marker = "sys_platform == 'darwin'" },
   { index = "llama-cpp-cpu", extra = "llm-cpu" },
 ]
 
 [tool.uv]
-conflicts = [[{ extra = "llm" }, { extra = "llm-cpu" }]]
+conflicts = [
+  [{ extra = "llm" }, { extra = "llm-cpu" }],
+  [{ extra = "llm" }, { extra = "llm-vulkan" }],
+  [{ extra = "llm-cpu" }, { extra = "llm-vulkan" }],
+]
 # Intel macOS is left out: Demucs pins numpy<2 there, which conflicts with numpy>=2 above.
 environments = [
   "sys_platform == 'win32'",

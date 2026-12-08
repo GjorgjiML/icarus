@@ -179,7 +179,10 @@ def test_vram_plan_prefers_the_longest_context_that_fits():
     tight = comms.plan_runtimes([(small, Path("small"))], free_mb=900)
     assert [p.gpu_layers for p in tight] == [0]
     cpu = comms.plan_runtimes([(small, Path("small"))], free_mb=None)
-    assert cpu[0].gpu_layers == 0 and "no NVIDIA GPU" in (cpu[0].note or "")
+    assert cpu[0].gpu_layers == 0 and cpu[0].backend == "cpu"
+    graphics = comms.plan_runtimes([(small, Path("small"))], free_mb=None, integrated=True)
+    assert graphics[0].gpu_layers == -1 and graphics[0].backend == "vulkan" and graphics[0].n_ctx == 4096
+    assert graphics[-1].backend == "cpu"
 
 
 def test_lobby_keeps_five_and_sides_fill_from_the_half():

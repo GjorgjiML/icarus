@@ -45,7 +45,8 @@ def _table(status: dict[str, Any]) -> str:
     hw = status["hardware"]
     gpu = hw["gpu"]
     lines = [
-        f"GPU: {gpu['name']} {gpu['total_mb']} MiB ({gpu['free_mb']} free), tier {hw['tier']}" if gpu
+        (f"GPU: {gpu['name']} (graphics chip), tier {hw['tier']}" if hw.get("backend") == "vulkan"
+         else f"GPU: {gpu['name']} {gpu['total_mb']} MiB ({gpu['free_mb']} free), tier {hw['tier']}") if gpu
         else f"GPU: none found, tier {hw['tier']}",
         f"Storage: {hw['storage']} ({_gb(hw['freeDiskBytes'])} free), Pango uses {_gb(status['storageBytes'])}",
         "",

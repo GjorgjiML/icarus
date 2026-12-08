@@ -218,7 +218,16 @@ def load_model(preset_name: str, ctx: Context | None = None, allow_download: boo
     if preset.device == "cuda":
         register_cuda_dlls()
         if not cuda_available():
-            warnings.append("No NVIDIA GPU was usable, so comms were transcribed on the CPU with the small model.")
+            from ..assets import hardware
+
+            card = hardware.gpu()
+            if card is not None and card.kind != "nvidia":
+                warnings.append(
+                    f"{card.name} can't run the speech model, so comms were transcribed on the processor "
+                    "with the small model.")
+            else:
+                warnings.append(
+                    "No NVIDIA GPU was usable, so comms were transcribed on the processor with the small model.")
             preset = PRESETS["cpu"]
     spec = MODELS[preset.model]
     if not model_present(spec, root):
@@ -231,7 +240,9 @@ def load_model(preset_name: str, ctx: Context | None = None, allow_download: boo
     except ImportError as exc:
         raise SidecarError("ASR_MISSING", "faster-whisper is not installed",
                            "Transcription isn't installed. Run uv sync --extra asr in the sidecar folder.") from exc
-    model = WhisperModel(str(model_dir(spec, root)), device=preset.device, compute_type=preset.compute_type)
+    threads = os.cpu_count() or 4
+    model = WhisperModel(str(model_dir(spec, root)), device=preset.device, compute_type=preset.compute_type,
+                         cpu_threads=threads if preset.device == "cpu" else 0)
     return model, preset, warnings
 
 

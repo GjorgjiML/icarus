@@ -51,16 +51,37 @@ PinnedFile uvPin(Map<String, dynamic> manifest) {
 
 /// The extras `uv sync` installs: transcription always, CUDA builds with an
 /// NVIDIA GPU, the CPU LLM build without one, speaker labels with a token.
-List<String> extrasFor({required bool nvidia, required bool token}) => [
+List<String> extrasFor({
+  required bool nvidia,
+  required bool vulkan,
+  required bool token,
+}) =>
+    [
       'asr',
       if (nvidia) 'gpu',
-      nvidia ? 'llm' : 'llm-cpu',
+      nvidia
+          ? 'llm'
+          : vulkan
+              ? 'llm-vulkan'
+              : 'llm-cpu',
       if (token) 'diarize',
     ];
 
 /// The extras in [wanted] that `engine_status` says are not installed.
+/// A processor build of the comms engine does not count as the Vulkan build.
 List<String> missingExtras(List<String> wanted, Map<String, dynamic> engine) =>
-    wanted.where((e) => engine[e == 'llm-cpu' ? 'llm' : e] != true).toList();
+    wanted.where((e) => !_extraInstalled(e, engine)).toList();
+
+bool _extraInstalled(String extra, Map<String, dynamic> engine) {
+  final backend = '${engine['llmBackend'] ?? ''}';
+  final llm = engine['llm'] == true;
+  return switch (extra) {
+    'llm' => llm && backend != 'vulkan' && backend != 'cpu',
+    'llm-cpu' => llm && backend != 'vulkan',
+    'llm-vulkan' => llm && backend == 'vulkan',
+    _ => engine[extra] == true,
+  };
+}
 
 const _backoff = [Duration(seconds: 2), Duration(seconds: 5), Duration(seconds: 15)];
 
@@ -241,4 +262,12 @@ Future<bool> hasNvidiaGpu() async {
   } on ProcessException {
     return false;
   }
+}
+
+/// True when the graphics driver installed a Vulkan loader. Ryzen laptops ship one.
+Future<bool> hasVulkanLoader() async {
+  if (!Platform.isWindows) return false;
+  final root = Platform.environment['SystemRoot'];
+  if (root == null || root.isEmpty) return false;
+  return File(p.join(root, 'System32', 'vulkan-1.dll')).existsSync();
 }

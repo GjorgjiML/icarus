@@ -128,6 +128,7 @@ class LocalPangoEnv implements PangoEnv {
   @override
   Future<List<String>> wantedExtras() async => extrasFor(
       nvidia: await hasNvidiaGpu(),
+      vulkan: await hasVulkanLoader(),
       token: File(p.join(PangoSettings.localRoot(), 'hf_token')).existsSync());
 
   @override

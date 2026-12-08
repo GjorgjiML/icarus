@@ -106,9 +106,15 @@ void main() {
     });
 
     test('extras follow the GPU and the token, and only missing ones sync', () {
-      expect(extrasFor(nvidia: true, token: false), ['asr', 'gpu', 'llm']);
-      expect(extrasFor(nvidia: false, token: true), ['asr', 'llm-cpu', 'diarize']);
+      expect(extrasFor(nvidia: true, vulkan: true, token: false), ['asr', 'gpu', 'llm']);
+      expect(extrasFor(nvidia: false, vulkan: true, token: true),
+          ['asr', 'llm-vulkan', 'diarize']);
+      expect(extrasFor(nvidia: false, vulkan: false, token: false), ['asr', 'llm-cpu']);
       expect(missingExtras(['asr', 'llm-cpu'], {'asr': true, 'llm': false}), ['llm-cpu']);
+      expect(missingExtras(['asr', 'llm-vulkan'], {'asr': true, 'llm': true, 'llmBackend': 'cpu'}),
+          ['llm-vulkan']);
+      expect(missingExtras(['asr', 'llm-vulkan'], {'asr': true, 'llm': true, 'llmBackend': 'vulkan'}),
+          isEmpty);
       expect(missingExtras(['asr', 'gpu'], {'asr': true, 'gpu': true}), isEmpty);
     });
   });

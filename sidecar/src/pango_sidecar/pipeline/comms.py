@@ -78,11 +78,12 @@ class Runtime:
     gpu_layers: int
     slow: bool
     note: str | None = None
+    backend: str = "cuda"
 
     def describe(self) -> dict[str, Any]:
         return {"id": self.asset_id, "family": self.family, "title": self.title, "licence": self.licence,
                 "file": self.path.name, "sha256": self.sha256, "nCtx": self.n_ctx, "gpuLayers": self.gpu_layers,
-                "slowMode": self.slow, "note": self.note}
+                "slowMode": self.slow, "note": self.note, "backend": self.backend}
 
 
 def model_sha(asset) -> str:
@@ -90,14 +91,16 @@ def model_sha(asset) -> str:
     return shas[0] if len(shas) == 1 else hashlib.sha256("+".join(shas).encode()).hexdigest()
 
 
-def _runtime(asset, folder: Path, n_ctx: int, gpu_layers: int, slow: bool, note: str | None) -> Runtime:
+def _runtime(asset, folder: Path, n_ctx: int, gpu_layers: int, slow: bool, note: str | None,
+             backend: str = "cuda") -> Runtime:
     return Runtime(asset.id, asset.family or "", asset.title, asset.licence, folder / asset.files[0].name,
-                   model_sha(asset), n_ctx, gpu_layers, slow, note)
+                   model_sha(asset), n_ctx, gpu_layers, slow, note, backend)
 
 
-def plan_runtimes(candidates: list[tuple[Any, Path]], free_mb: int | None, cap_mb: int = CAP_MB) -> list[Runtime]:
+def plan_runtimes(candidates: list[tuple[Any, Path]], free_mb: int | None, cap_mb: int = CAP_MB,
+                  integrated: bool = False) -> list[Runtime]:
     """Ways to run, best first: the biggest model that fits in min(free VRAM, cap) at the longest context,
-    shorter contexts, then the smallest model with some layers on the GPU, then the CPU."""
+    shorter contexts, then the smallest model with some layers on the GPU, then the graphics chip, then the CPU."""
     ordered = sorted(candidates, key=lambda c: -c[0].size)
     budget = min(free_mb, cap_mb) if free_mb else 0
     plans: list[Runtime] = []
@@ -109,6 +112,9 @@ def plan_runtimes(candidates: list[tuple[Any, Path]], free_mb: int | None, cap_m
                 note = None if n_ctx == CONTEXTS[0] else f"Context cut to {n_ctx} tokens to fit {budget} MiB of VRAM."
                 plans.append(_runtime(asset, folder, n_ctx, -1, False, note))
     smallest, folder = ordered[-1]
+    if integrated and free_mb is None:
+        plans.append(_runtime(smallest, folder, 4096, -1, False, "Running on the graphics chip.",
+                              backend="vulkan"))
     if free_mb:
         layers = int(smallest.extra.get("layers", 32))
         kv = int(smallest.extra.get("kvBytesPerToken", 131072))
@@ -117,8 +123,14 @@ def plan_runtimes(candidates: list[tuple[Any, Path]], free_mb: int | None, cap_m
         if n > 0:
             plans.append(_runtime(smallest, folder, SLOW_CONTEXT, n, True,
                                   f"Slow mode: {n} of {layers} layers fit in {budget} MiB of free VRAM."))
-    why = "no NVIDIA GPU" if free_mb is None else f"only {free_mb} MiB of VRAM free"
-    plans.append(_runtime(smallest, folder, SLOW_CONTEXT, 0, True, f"Slow mode on the CPU: {why}."))
+    if integrated:
+        why = "the graphics chip could not load the model"
+    elif free_mb is None:
+        why = "no graphics chip was usable"
+    else:
+        why = f"only {free_mb} MiB of VRAM free"
+    plans.append(_runtime(smallest, folder, SLOW_CONTEXT, 0, True, f"Slow mode on the CPU: {why}.",
+                          backend="cpu"))
     return plans
 
 
@@ -171,7 +183,8 @@ class Worker:
         env["HF_HUB_OFFLINE"] = "1"
         env.pop("HF_TOKEN", None)
         env.pop("HUGGING_FACE_HUB_TOKEN", None)
-        if self.runtime.gpu_layers == 0:
+        env["PANGO_LLM_BACKEND"] = self.runtime.backend
+        if self.runtime.backend == "cpu":
             env["CUDA_VISIBLE_DEVICES"] = ""
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         self._baseline_mb = _used_mb()
@@ -464,6 +477,7 @@ def run(analysis: dict[str, Any], cache: Path, ctx: Any | None = None, *, manage
     if not engine_ready():
         enqueue(cache)
         return {**base, "status": "queued", "reason": "no-engine", "family": family, "rounds": []}
+    from ..assets import hardware
     from ..assets import manager as manager_mod
 
     mgr = manager or manager_mod.shared()
@@ -472,7 +486,11 @@ def run(analysis: dict[str, Any], cache: Path, ctx: Any | None = None, *, manage
         enqueue(cache)
         return {**base, "status": "queued", "reason": "no-model", "family": family, "rounds": []}
     with gpu.exclusive(ctx, "comms", "Waiting for the GPU to score comms"):
-        return _score_all(analysis, cache, ctx, plan_runtimes(candidates, _free_mb()), family)
+        card = hardware.gpu()
+        nvidia = card is not None and card.kind == "nvidia"
+        return _score_all(analysis, cache, ctx, plan_runtimes(
+            candidates, card.free_mb if nvidia else None,
+            integrated=card is not None and card.kind == "vulkan"), family)
 
 
 def _score_all(analysis: dict[str, Any], cache: Path, ctx: Any | None, plans: list[Runtime],

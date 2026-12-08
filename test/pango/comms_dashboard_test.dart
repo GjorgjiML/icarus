@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:icarus/const/settings.dart';
+import 'package:icarus/pango/comms/comms_dashboard.dart';
 import 'package:icarus/pango/comms/comms_report.dart';
 import 'package:icarus/pango/match_review/match_review_screen.dart';
 import 'package:icarus/pango/match_review/match_review_session.dart';
@@ -57,18 +58,43 @@ void main() {
 
     final row = tester.widget<Text>(find.descendant(
       of: find.byType(RoundRow).first,
-      matching: find.text('45'),
+      matching: find.text('28'),
     ));
     expect(row.style?.color, Settings.enemyInk);
 
     await tester.tap(find.byKey(const ValueKey('pango-show-comms')));
     await tester.pump();
-    expect(find.text('45'), findsWidgets);
+    expect(find.text('21'), findsWidgets);
+    expect(find.text(PangoStrings.callScoreNote), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('pango-focus-position'))).data,
+      '2',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('pango-focus-play'))).data,
+      '1',
+    );
+
+    final dashboardScroll = find.descendant(
+      of: find.byType(CommsDashboard),
+      matching: find.byType(Scrollable),
+    );
+    Future<void> show(Finder finder) => tester.scrollUntilVisible(
+          finder,
+          250,
+          scrollable: dashboardScroll,
+        );
+
+    await show(find.text(PangoStrings.coach));
     expect(find.text(PangoStrings.coach), findsOneWidget);
+    await show(find.textContaining('Vague call'));
     expect(find.textContaining('Vague call'), findsWidgets);
+    await show(find.text('Speaker 1 · 2.9s · 2 lines · 0 issues'));
     expect(find.text('Speaker 1 · 2.9s · 2 lines · 0 issues'), findsOneWidget);
 
-    await tester.tap(find.text(PangoStrings.round(1)).last);
+    final round1 = find.text(PangoStrings.round(1)).last;
+    await show(round1);
+    await tester.tap(round1);
     await tester.pump();
     expect(find.text("they're there"), findsOneWidget);
   });

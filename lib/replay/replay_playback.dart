@@ -54,20 +54,19 @@ class ReplayPlayback extends ChangeNotifier {
   /// cut, so the UI thread only draws; without, each cone cuts its own.
   ReplayFrame get frame {
     final cached = _frame;
-    final aim = _aim;
     if (cached != null &&
         cached.timeMs == _timeMs &&
         _framePerspective == _perspective &&
-        _frameWatching == aim) {
+        _frameWatching == _watching) {
       return cached;
     }
     _framePerspective = _perspective;
-    _frameWatching = aim;
+    _frameWatching = _watching;
     return _frame = frames.frameAt(
       _timeMs,
       perspective: _perspective,
       cuts: _coneCuts,
-      watching: aim,
+      watching: _watching,
     );
   }
 
@@ -80,12 +79,8 @@ class ReplayPlayback extends ChangeNotifier {
   ReplayFrame freshFrame() => frames.frameAt(
         _timeMs,
         perspective: _perspective,
-        watching: _aim,
+        watching: _watching,
       );
-
-  /// Empty while cones are hidden. [watching] stays null, so the canvas does not fade the other agents.
-  String? get _aim => _hideCones ? '' : _watching;
-  var _hideCones = false;
 
   /// The player being watched, by subject: only their view cone is drawn.
   /// Null while everyone's is.
@@ -114,15 +109,6 @@ class ReplayPlayback extends ChangeNotifier {
     if (_watching == null) return;
     _watching = null;
     _following = false;
-    notifyListeners();
-  }
-
-  /// Draws every agent as a plain icon. Snapshot positions have no reliable aim,
-  /// and a cone at yaw 0 would point them all the same way.
-  void hideCones() {
-    if (_hideCones) return;
-    _hideCones = true;
-    _frame = null;
     notifyListeners();
   }
 

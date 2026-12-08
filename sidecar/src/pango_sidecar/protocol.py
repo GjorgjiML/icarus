@@ -206,7 +206,27 @@ def _engine_status(_params: dict[str, Any], _ctx: Context) -> dict[str, Any]:
             return False
 
     return {"version": __version__, "asr": module("faster_whisper"), "gpu": dist("onnxruntime-gpu"),
-            "llm": module("llama_cpp"), "diarize": module("pyannote.audio")}
+            "llm": module("llama_cpp"), "llmBackend": _llm_backend(), "diarize": module("pyannote.audio")}
+
+
+def _llm_backend() -> str:
+    """Which llama-cpp-python wheel is installed: cuda, vulkan, cpu, or empty when it is missing."""
+    import importlib.util
+    from pathlib import Path
+
+    try:
+        spec = importlib.util.find_spec("llama_cpp")
+    except (ImportError, ValueError):
+        return ""
+    if spec is None or not spec.origin:
+        return ""
+    names = [path.name.lower() for path in Path(spec.origin).parent.rglob("*")
+             if path.suffix.lower() in {".dll", ".so", ".dylib"}]
+    if any("vulkan" in name for name in names):
+        return "vulkan"
+    if any("cuda" in name or "cublas" in name for name in names):
+        return "cuda"
+    return "cpu"
 
 
 _WATCH_LOCK = threading.Lock()

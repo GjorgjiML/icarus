@@ -1,8 +1,8 @@
 # Icarus Pango addition — Apache-2.0
-"""The `analyze` request: ingest -> rounds -> asr -> vocab correction -> minimap -> comms -> analysis.json.
+"""The `analyze` request: ingest -> rounds -> asr -> vocab correction -> comms -> analysis.json.
 
 params: {vodPath, map, audioTrack?, startingSide?: "attack"|"defense", agents?: [..],
-         options?: {asrPreset: "accurate"|"fast"|"cpu", stages: ["rounds", "minimap", "asr", "comms"],
+         options?: {asrPreset: "accurate"|"fast"|"cpu", stages: ["rounds", "asr", "comms"],
                     allowDownload: bool},
          cacheDir?: <analyses root override>}
 
@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 from .. import __version__
 from ..protocol import SidecarError
-from . import asr, comms, diarize, export, frames, gpu, ingest, minimap
+from . import asr, comms, diarize, export, frames, gpu, ingest
 from . import rounds as R
 from . import vocab as V
 from .digits import templates_version
@@ -35,7 +35,7 @@ from .vocab_correct import Corrector
 if TYPE_CHECKING:
     from ..protocol import Context
 
-STAGES = ("rounds", "minimap", "asr", "comms")
+STAGES = ("rounds", "asr", "comms")
 
 
 def _mmss(ms: float) -> str:
@@ -299,19 +299,6 @@ def analyze(params: dict[str, Any], ctx: Context) -> dict[str, Any]:
 
     positions = None
     players: list[dict] = []
-    if "minimap" in stages and rounds:
-        positions, players, mini_warnings = minimap.run_stage(
-            vod_path,
-            info,
-            rounds,
-            map_name,
-            cache,
-            ctx,
-            starting_side,
-        )
-        warnings += mini_warnings
-    elif "minimap" in stages:
-        warnings.append("No rounds were found, so positions were not read.")
 
     ctx.check_cancelled()
     analysis = Analysis(

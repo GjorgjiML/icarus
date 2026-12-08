@@ -126,6 +126,7 @@ class AssetsStatus {
     this.tier = 'low',
     this.gpuName,
     this.gpuTotalMb,
+    this.backend = 'cpu',
     this.storage = '',
     this.freeDiskBytes = 0,
     this.storageBytes = 0,
@@ -143,6 +144,7 @@ class AssetsStatus {
       tier: '${hardware['tier'] ?? 'low'}',
       gpuName: gpu?['name'] as String?,
       gpuTotalMb: (gpu?['total_mb'] as num?)?.toInt(),
+      backend: '${hardware['backend'] ?? (gpu == null ? 'cpu' : 'nvidia')}',
       storage: '${hardware['storage'] ?? ''}',
       freeDiskBytes: (hardware['freeDiskBytes'] as num?)?.toInt() ?? 0,
       storageBytes: (json['storageBytes'] as num?)?.toInt() ?? 0,
@@ -154,6 +156,9 @@ class AssetsStatus {
   final String tier;
   final String? gpuName;
   final int? gpuTotalMb;
+
+  /// `nvidia`, `vulkan` or `cpu`.
+  final String backend;
   final String storage;
   final int freeDiskBytes;
   final int storageBytes;
